@@ -1,0 +1,1450 @@
+{
+  "dv": 1,
+  "module": {
+    "id": "capicola",
+    "name": "Capicola",
+    "fw": "1.3.0",
+    "git": "551a511",
+    "sdk": "0.13.0",
+    "board": "v2",
+    "tagline": "Transient-locked keyframe time stretcher"
+  },
+  "schemaHash": 1206346337,
+  "size": 149,
+  "components": [
+    {
+      "id": "pager",
+      "kind": "pager",
+      "hash": 1346848052,
+      "size": 48,
+      "off": 0,
+      "pages": 2,
+      "pots": 6,
+      "pageNames": [
+        "Primary",
+        "Depth"
+      ],
+      "pageColors": [
+        "#ff6e0f",
+        "#ff3c96"
+      ],
+      "pageHelp": [
+        "The six main controls. A modulation attenuverter and source selection for each lives on the Depth and Routing pages, respectively.\n\nModulation is animated on each knob's ring: the arc follows the modulated position, not just the pot.",
+        "One bipolar modulation depth per Primary knob. Noon is off; a faint pink glow marks a centred depth. Each pot sets how hard its modulation source pushes the same-numbered Primary knob: `source × depth`.\n\nThe two followers are unipolar, 0 to 1. The CV inputs are bipolar.\n\n**Hold B2 and nudge a depth to snap it to exactly zero.** Hold B3 and turn one to move all six by the same amount. B1+B3 returns every page to factory, every depth included."
+      ],
+      "fields": [
+        {
+          "id": "perf.pitch",
+          "name": "Pitch",
+          "off": 0,
+          "type": "f32",
+          "page": 0,
+          "pot": 0,
+          "def": 0.75,
+          "disp": {
+            "kind": "linear",
+            "lo": -2,
+            "hi": 2,
+            "unit": "x"
+          },
+          "help": "Grain playback speed and direction. It is decoupled from time: the stretch clock keeps its own rate. CW of noon the grains play **forward**, CCW they play **backward**, up to 2× either way. Noon stops the head; near noon is just very slow.\n\n- **Noon:** Stop\n- **Unity:** At ¼ and ¾, held by a ±0.03× detent",
+          "see": [
+            "perf.stretch",
+            "depth.p1"
+          ]
+        },
+        {
+          "id": "perf.stretch",
+          "name": "Stretch",
+          "off": 4,
+          "type": "f32",
+          "page": 0,
+          "pot": 1,
+          "def": 0.9,
+          "disp": {
+            "kind": "bipolar",
+            "neg": "Reverse",
+            "pos": "Forward",
+            "center": "Freeze"
+          },
+          "help": "Playback rate of the keyframe grid. At noon the grid **stops** instead of crawling. CW runs it forward up to realtime, CCW runs it **backward** up to realtime reverse.\n\n**Running out of buffer**\n\nThe recorder writes sparse keyframes into a ring buffer of fixed size: 2^21 keyframes per channel, about 44 seconds of full-rate stereo audio. Only extrema are kept, so in practice it holds minutes, and longer at low Quality. If a freeze or a reverse leaves the grid behind the oldest keyframe, it jumps back to now with a full crossfade rather than a click.\n\n- **Noon:** True freeze\n- **Taper:** |u|^2.5 each side; ¾ ≈ 5.7× slower",
+          "see": [
+            "perf.pitch",
+            "depth.p2"
+          ]
+        },
+        {
+          "id": "perf.threshold",
+          "name": "Threshold",
+          "off": 8,
+          "type": "f32",
+          "page": 0,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "How readily a transient triggers a slice. Lower is more sensitive and slices more often; higher slices less. At the very top, auto-slicing is off, and only B2 or Trig In slices.\n\n- **CCW:** Most sensitive: the most slices\n- **CW:** Fewer slices\n- **Top:** Auto-slicing off\n- **Pip:** Mirrors Trig 1",
+          "see": [
+            "trig.in",
+            "b2"
+          ]
+        },
+        {
+          "id": "perf.grain",
+          "name": "Grain Size",
+          "off": 12,
+          "type": "f32",
+          "page": 0,
+          "pot": 3,
+          "def": 0.15,
+          "disp": {
+            "kind": "linear",
+            "lo": 32,
+            "hi": 4096
+          },
+          "help": "How long a grain plays before the head is spliced on: the summed duration of the next N keyframes, where N is the grain size. It counts keyframes, not time, so dense material gives short grains and sparse material long ones, and lower Quality stretches them further.",
+          "see": [
+            "perf.quality"
+          ]
+        },
+        {
+          "id": "perf.quality",
+          "name": "Quality",
+          "off": 16,
+          "type": "f32",
+          "page": 0,
+          "pot": 4,
+          "def": 1,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "An extremum is only stored as a keyframe if its value differs enough from the previous keyframe. Quality sets how much is enough. CW keeps nearly every extremum; CCW keeps fewer, making the representation sparser and, in turn, crunchier and more lo-fi.\n\nThe last 3 % of the turn is different: there the heads play the input's own audio instead of the keyframes, which still decide where and when they splice. Across the rest of the top half of the knob, both play, mixed: the keyframes stay at their finest setting and the input's own audio fades in as the knob goes up. The bottom half of the knob covers the whole range of keyframe settings. It reaches back 75 seconds; a freeze older than that plays from the keyframes. Drive and Character don't touch the input's own audio. Modulation on Quality moves through the mix the same way the knob does.\n\nFewer keyframes also means a longer buffer and longer freeze times.\n\n- **Pip:** Mirrors Env 1; red on input clip",
+          "see": [
+            "perf.grain",
+            "perf.stretch"
+          ]
+        },
+        {
+          "id": "perf.feedback",
+          "name": "Feedback",
+          "off": 20,
+          "type": "f32",
+          "page": 0,
+          "pot": 5,
+          "def": 0,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 1.5
+          },
+          "help": "The output is fed back into the input, through a saturator and a tunable state-variable bandpass on the way, and the adaptive comb if it is on. Past noon the loop holds itself up and builds; to tame it, patch a follower onto Feedback as a mod source.\n\nFeedback only bites near *now*: right after a slice, while the read head is close to the live input. The further a head lags behind now, the less influence the feedback has. The tap sits before the mix, so turning Mix down doesn't starve the loop.\n\n- **Unity:** At noon\n- **Pip:** Mirrors Env 2",
+          "see": [
+            "perf.threshold"
+          ]
+        },
+        {
+          "id": "depth.p1",
+          "name": "Pitch Mod Depth",
+          "off": 24,
+          "type": "f32",
+          "page": 1,
+          "pot": 0,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Pitch. Pitch is bipolar, so enough depth pushes it through noon and the grains reverse.",
+          "see": [
+            "perf.pitch"
+          ]
+        },
+        {
+          "id": "depth.p2",
+          "name": "Stretch Mod Depth",
+          "off": 28,
+          "type": "f32",
+          "page": 1,
+          "pot": 1,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Stretch. Pushing it through noon passes through freeze into the opposite direction.",
+          "see": [
+            "perf.stretch"
+          ]
+        },
+        {
+          "id": "depth.p3",
+          "name": "Thresh. Mod Depth",
+          "off": 32,
+          "type": "f32",
+          "page": 1,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Threshold.",
+          "see": [
+            "perf.threshold"
+          ]
+        },
+        {
+          "id": "depth.p4",
+          "name": "Grain Mod Depth",
+          "off": 36,
+          "type": "f32",
+          "page": 1,
+          "pot": 3,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Grain Size.",
+          "see": [
+            "perf.grain"
+          ]
+        },
+        {
+          "id": "depth.p5",
+          "name": "Quality Mod Depth",
+          "off": 40,
+          "type": "f32",
+          "page": 1,
+          "pot": 4,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Quality.",
+          "see": [
+            "perf.quality"
+          ]
+        },
+        {
+          "id": "depth.p6",
+          "name": "Feedback Mod Depth",
+          "off": 44,
+          "type": "f32",
+          "page": 1,
+          "pot": 5,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "Modulation depth for Feedback.",
+          "see": [
+            "perf.feedback"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "kind": "settings",
+      "hash": 1129723186,
+      "size": 6,
+      "off": 48,
+      "name": "Mod Routing",
+      "pages": 1,
+      "pots": 6,
+      "pageNames": [
+        "Mod Routing"
+      ],
+      "pageColors": [
+        "#ff201a"
+      ],
+      "pageHelp": [
+        "Each potentiometer is divided into equal colored segments that set which source that control's modulation comes from. Out of the box there are four, in this order around the knob:\n\n- Red · TKEO, the input envelope follower\n- Orange · the input's pulses\n- Lime · the input's contour\n- White · external CV input\n\nThe options add more segments, and the others squeeze up to make room. With the output follower on, its three come after the contour:\n\n- Blue · the output follower's TKEO\n- Cyan · the output's pulses\n- Lavender · the output's contour\n\nEach jack set to Routing source comes after those, in the order of the jacks on the panel, top row then bottom row:\n\n- Teal · the Trig In jack\n- Purple · CV 2, the Trig 1 jack\n- Yellow · the Trig 2 jack\n- White · the CV In jack, the external CV input above\n- Green · CV 3, the Env 1 jack\n- Ice · the Env 2 jack\n\nThe selected segment glows with its source's live level, so you can see whether anything is arriving. The default is the input follower; how hard each source pushes is set on the Depth page.\n\n**Play it live.** Switching a knob's source crossfades from the old one over 50 ms. Hold B3 and turn one knob to step all six along their wheels together.\n\nThe white segment is there while CV In is a routing source, as it is out of the box.\n\nEach of the six CV jacks has its own function (web programmer, Options): a CV input straight to one Primary knob, where 5 V is the knob's full range; a slice trigger input; an output; or a **Routing source**, which gives the jack its own segment on every routing knob. **Output Follower Mods** adds the output follower's envelope, pulses and contour to the routing knobs. Saved with each preset."
+      ],
+      "fields": [
+        {
+          "id": "route.p1",
+          "name": "Pitch Mod Source",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Pitch.\n\nPitch is bipolar, so the bipolar CV In can sweep it through noon in both directions.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.pitch"
+          ]
+        },
+        {
+          "id": "route.p2",
+          "name": "Stretch Mod Source",
+          "off": 1,
+          "page": 0,
+          "pot": 1,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Stretch.\n\nStretch is bipolar, so the bipolar CV In can sweep it through freeze in both directions.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.stretch"
+          ]
+        },
+        {
+          "id": "route.p3",
+          "name": "Thresh. Mod Source",
+          "off": 2,
+          "page": 0,
+          "pot": 2,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Threshold.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.threshold"
+          ]
+        },
+        {
+          "id": "route.p4",
+          "name": "Grain Size Mod Source",
+          "off": 3,
+          "page": 0,
+          "pot": 3,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Grain Size.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.grain"
+          ]
+        },
+        {
+          "id": "route.p5",
+          "name": "Quality Mod Source",
+          "off": 4,
+          "page": 0,
+          "pot": 4,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Quality.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.quality"
+          ]
+        },
+        {
+          "id": "route.p6",
+          "name": "Feedback Mod Source",
+          "off": 5,
+          "page": 0,
+          "pot": 5,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Modulation source for Feedback.\n\nThe output follower acts as a governor here: the louder the output gets, the further the loop gain can go before it runs.\n\n- **Zones:** TKEO · Pulses · Contour, + the output follower's three, + each jack set to Routing source (CV In out of the box)",
+          "see": [
+            "perf.feedback"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "secondary",
+      "kind": "settings",
+      "hash": 1397048125,
+      "size": 21,
+      "off": 54,
+      "name": "Engine settings",
+      "pages": 1,
+      "pots": 6,
+      "pageNames": [
+        "Engine settings"
+      ],
+      "pageColors": [
+        "#00dcc8"
+      ],
+      "pageHelp": [
+        "Deeper engine parameters: the envelope followers, overall latency and fade time, the nonlinear saturators, and more."
+      ],
+      "fields": [
+        {
+          "id": "sec.smoothing",
+          "name": "Smoothing",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.4715,
+          "disp": {
+            "kind": "exp",
+            "lo": 1.2,
+            "hi": 3000,
+            "unit": "Hz"
+          },
+          "help": "Cutoff of the low-pass both envelope followers run through, applied before detection. Low settings give slow, smooth envelopes for modulation; high settings follow every transient.\n\nMore smoothing also lowers the envelope's overall level, so it changes how loud transients read relative to Threshold.",
+          "see": [
+            "perf.threshold"
+          ]
+        },
+        {
+          "id": "sec.fade",
+          "name": "Fade",
+          "off": 4,
+          "page": 0,
+          "pot": 1,
+          "type": "f32",
+          "def": 0.2153,
+          "disp": {
+            "kind": "exp",
+            "lo": 10,
+            "hi": 250,
+            "unit": "ms"
+          },
+          "help": "One knob with three linked consequences: the wet path's **latency**, the splice **crossfade length**, and the **retrigger floor**. Splices can't come faster than one fade.\n\nShort is snappy and clicky at high rates. Long gives smeared, washy takeovers that cap the splice rate at a few Hz. Changing it never moves a playing grain; the new length applies from the next splice on."
+        },
+        {
+          "id": "sec.drive",
+          "name": "Drive",
+          "off": 8,
+          "page": 0,
+          "pot": 2,
+          "type": "f32",
+          "def": 0.1429,
+          "disp": {
+            "kind": "linear",
+            "lo": 0.5,
+            "hi": 4
+          },
+          "help": "Gain into the keyframe waveshaper. It is applied to the *keyframes themselves*, before interpolation, so the nonlinearity never sees the sample rate and can't fold aliases into the band however hard you push it. Its level is matched as you turn it: more Drive is more distortion, not more volume, so the keyframes sit at the same level as the input's own audio at the top of Quality.",
+          "see": [
+            "sec.character"
+          ]
+        },
+        {
+          "id": "sec.character",
+          "name": "Character",
+          "off": 12,
+          "page": 0,
+          "pot": 3,
+          "type": "f32",
+          "def": 1,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 1
+          },
+          "help": "The keyframes pass through a nonlinear waveshaper before reconstruction, which makes it an alias-free distortion. Character morphs between three shapes. CCW is a tape dropout curve. Noon is clean and fully linear: no distortion. CW is the sinc shaper, which warms the signal slightly by boosting its quiet parts. Each shape is level-matched, so moving between them changes the colour, not the volume.",
+          "see": [
+            "sec.drive"
+          ]
+        },
+        {
+          "id": "sec.mix",
+          "name": "Mix",
+          "off": 16,
+          "page": 0,
+          "pot": 4,
+          "type": "f32",
+          "def": 1,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Dry/wet blend at the outputs. Full wet is classic Capicola.",
+          "see": [
+            "out.l",
+            "out.r"
+          ]
+        },
+        {
+          "id": "sec.stereo",
+          "name": "Stereo Mode",
+          "off": 20,
+          "page": 0,
+          "pot": 5,
+          "type": "enum",
+          "zones": 4,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Linked",
+              "Locked",
+              "Mid/Side",
+              "Mono"
+            ]
+          },
+          "help": "Sets how the left and right channels are sliced and processed. The knob has four equal zones.\n\n- **Linked:** each channel detects its own transients. A transient on both channels slices both at the same time. A transient on one channel slices only that channel.\n- **Locked:** a transient on either channel slices both channels.\n- **Mid/Side:** the input is converted to mid and side, each is processed on its own, and the result is converted back to left and right. Slices are locked.\n- **Mono:** the left and right inputs are summed, and the same signal is sent to both outputs.\n\nMoving between Locked and Mid/Side triggers a slice."
+        }
+      ]
+    },
+    {
+      "id": "options",
+      "kind": "fields",
+      "hash": 1245791053,
+      "size": 8,
+      "off": 75,
+      "name": "Options",
+      "jackAssignments": {
+        "version": 1,
+        "functions": [
+          {
+            "name": "Pitch",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates pitch."
+          },
+          {
+            "name": "Stretch",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates stretch."
+          },
+          {
+            "name": "Threshold",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates threshold."
+          },
+          {
+            "name": "Grain Size",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates grain size."
+          },
+          {
+            "name": "Quality",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates quality."
+          },
+          {
+            "name": "Feedback",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage modulates feedback."
+          },
+          {
+            "name": "Routing source",
+            "group": "CV input",
+            "direction": "in",
+            "sig": "cv-bi",
+            "help": "Incoming voltage is a source on the routing knobs, with its own depth on each knob."
+          },
+          {
+            "name": "Slice",
+            "group": "Trigger input",
+            "direction": "in",
+            "sig": "trig",
+            "help": "An incoming trigger starts a new slice."
+          },
+          {
+            "name": "Input envelope out",
+            "short": "Input envelope",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-uni",
+            "help": "Sends the input envelope from this jack."
+          },
+          {
+            "name": "Slice trigger out",
+            "short": "Slice trigger",
+            "group": "Trigger output",
+            "direction": "out",
+            "sig": "trig",
+            "help": "Sends a trigger whenever a slice starts."
+          },
+          {
+            "name": "Input contour out",
+            "short": "Input contour",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-bi",
+            "help": "Sends the input contour from this jack."
+          },
+          {
+            "name": "Input pulses out",
+            "short": "Input pulses",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-bi",
+            "help": "Sends the input pulses from this jack."
+          },
+          {
+            "name": "Output envelope out",
+            "short": "Output envelope",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-uni",
+            "help": "Sends the output envelope from this jack."
+          },
+          {
+            "name": "Output transient out",
+            "short": "Output transients",
+            "group": "Trigger output",
+            "direction": "out",
+            "sig": "trig",
+            "help": "Sends a trigger when the output detector finds a transient."
+          },
+          {
+            "name": "Output contour out",
+            "short": "Output contour",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-bi",
+            "help": "Sends the output contour from this jack."
+          },
+          {
+            "name": "Output pulses out",
+            "short": "Output pulses",
+            "group": "Envelope output",
+            "direction": "out",
+            "sig": "cv-bi",
+            "help": "Sends the output pulses from this jack."
+          }
+        ],
+        "jacks": [
+          {
+            "id": "trig.in",
+            "panel": "Trig In",
+            "field": "jack.j3.function"
+          },
+          {
+            "id": "cv.in",
+            "panel": "CV In",
+            "field": "jack.j4.function"
+          },
+          {
+            "id": "trig.1",
+            "panel": "Trig 1",
+            "field": "jack.j5.function"
+          },
+          {
+            "id": "env.1",
+            "panel": "Env 1",
+            "field": "jack.j6.function"
+          },
+          {
+            "id": "trig.2",
+            "panel": "Trig 2",
+            "field": "jack.j7.function"
+          },
+          {
+            "id": "env.2",
+            "panel": "Env 2",
+            "field": "jack.j8.function"
+          }
+        ]
+      },
+      "fields": [
+        {
+          "id": "opt.snap",
+          "name": "Shift Snap Target",
+          "off": 0,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Factory",
+              "Save point"
+            ]
+          },
+          "help": "**Shift Snap Target** (web programmer, Options) picks where a knob snaps: **Factory**, or **Save point**, its value in your latest save (slot 1), so each knob toggles between where you are and where you saved. Save point falls back to factory while nothing is saved. The settings on the Feedback and Mod pages always snap to their factory values, apart from Feedback Tone.",
+          "see": [
+            "b3",
+            "presets"
+          ]
+        },
+        {
+          "id": "jack.j3.function",
+          "name": "Trig In (CV1)",
+          "off": 1,
+          "type": "enum",
+          "zones": 16,
+          "def": 7,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "trig.in"
+          ]
+        },
+        {
+          "id": "jack.j4.function",
+          "name": "CV In (CV2)",
+          "off": 2,
+          "type": "enum",
+          "zones": 16,
+          "def": 6,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "cv.in"
+          ]
+        },
+        {
+          "id": "jack.j5.function",
+          "name": "Trig 1 (CV3)",
+          "off": 3,
+          "type": "enum",
+          "zones": 16,
+          "def": 9,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "trig.1"
+          ]
+        },
+        {
+          "id": "jack.j6.function",
+          "name": "Env 1 (CV4)",
+          "off": 4,
+          "type": "enum",
+          "zones": 16,
+          "def": 8,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "env.1"
+          ]
+        },
+        {
+          "id": "jack.j7.function",
+          "name": "Trig 2 (CV5)",
+          "off": 5,
+          "type": "enum",
+          "zones": 16,
+          "def": 10,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "trig.2"
+          ]
+        },
+        {
+          "id": "jack.j8.function",
+          "name": "Env 2 (CV6)",
+          "off": 6,
+          "type": "enum",
+          "zones": 16,
+          "def": 11,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Pitch",
+              "Stretch",
+              "Threshold",
+              "Grain Size",
+              "Quality",
+              "Feedback",
+              "Routing source",
+              "Slice",
+              "Input envelope out",
+              "Slice trigger out",
+              "Input contour out",
+              "Input pulses out",
+              "Output envelope out",
+              "Output transient out",
+              "Output contour out",
+              "Output pulses out"
+            ]
+          },
+          "see": [
+            "env.2"
+          ]
+        },
+        {
+          "id": "opt.outfollower",
+          "name": "Output Follower Mods",
+          "off": 7,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Off",
+              "On the routing knobs"
+            ]
+          },
+          "help": "Adds the output follower's envelope, pulses and contour to the routing knobs."
+        }
+      ]
+    },
+    {
+      "id": "fbpage",
+      "kind": "settings",
+      "hash": 1297106743,
+      "size": 21,
+      "off": 83,
+      "name": "Feedback",
+      "pages": 1,
+      "pots": 6,
+      "pageNames": [
+        "Feedback"
+      ],
+      "pageColors": [
+        "#a050ff"
+      ],
+      "pageHelp": [
+        "An adaptive comb inside the feedback loop, after its bandpass: the feedback comes back from taps a length L behind it, so it repeats every L. L comes from the sound itself, from the keyframes: from one period of what is playing up to the grain's length. P1 sets that length and P3 spreads the comb's taps inside it. P5 tunes the bandpass.\n\nP2, P4 and P6 modulate the three left knobs. P2 picks which one, or all three, P6 picks the source and P4 sets how much."
+      ],
+      "fields": [
+        {
+          "id": "fb.size",
+          "name": "Comb Size",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "f32",
+          "def": 0,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Fully down, the comb is off and the feedback is exactly as it is without one. Just above, the comb comes in with L at one period of the material (a pitched comb that follows its tone); turning it up stretches L towards the grain's length, set by Grain Size (repeats at the grain's rate). L follows the material as it changes, gliding rather than jumping. A length past about 170 ms is halved until it fits, keeping its rhythm. Comb Spread sets where the comb's eight taps are inside L. It only acts while Feedback is up.",
+          "see": [
+            "perf.feedback"
+          ]
+        },
+        {
+          "id": "fb.modtarget",
+          "name": "Comb Mod Target",
+          "off": 4,
+          "page": 0,
+          "pot": 1,
+          "type": "f32",
+          "def": 0,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Picks which of the three left knobs the page's modulation moves. The knob has four equal zones. From fully down they are Comb Size, Comb Spread, Feedback Tone, then all three at once, which is the white zone. Between the middle of one zone and the middle of the next, the knob crossfades between the two. The ring of a knob that is being moved shows it moving. On Comb Size the modulation moves the comb's length by up to an octave either way. It does nothing while Comb Mod Depth is at noon."
+        },
+        {
+          "id": "fb.spread",
+          "name": "Comb Spread",
+          "off": 8,
+          "page": 0,
+          "pot": 2,
+          "type": "f32",
+          "def": 0,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Sets where the comb's eight taps are. Fully down, all eight are at L, which gives one clean comb. Turning it up moves them to irregular shares of L (golden-ratio steps, so they never line up into a shorter comb), which turns the clean ring into a cloud of repeats. It only acts while Comb Size and Feedback are up.",
+          "see": [
+            "perf.feedback"
+          ]
+        },
+        {
+          "id": "fb.depth",
+          "name": "Comb Mod Depth",
+          "off": 12,
+          "page": 0,
+          "pot": 3,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "How much the source picked on Comb Mod Source moves the knob picked on Comb Mod Target. Noon is off. Turning it right adds the source and turning it left subtracts it."
+        },
+        {
+          "id": "sec.fbtone",
+          "name": "Feedback Tone",
+          "off": 16,
+          "page": 0,
+          "pot": 4,
+          "type": "f32",
+          "def": 0.2918,
+          "disp": {
+            "kind": "exp",
+            "lo": 100,
+            "hi": 21600,
+            "unit": "Hz"
+          },
+          "help": "Centre of the bandpass inside the feedback loop. It sets the tonality of whatever the loop regenerates.",
+          "see": [
+            "perf.feedback"
+          ]
+        },
+        {
+          "id": "fb.source",
+          "name": "Comb Mod Source",
+          "off": 20,
+          "page": 0,
+          "pot": 5,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Picks the source of this page's modulation. It is the same wheel of sources as on the Routing page, with the same colored segments."
+        }
+      ]
+    },
+    {
+      "id": "modpage",
+      "kind": "settings",
+      "hash": 1297106487,
+      "size": 21,
+      "off": 104,
+      "name": "Mod",
+      "pages": 1,
+      "pots": 6,
+      "pageNames": [
+        "Mod"
+      ],
+      "pageColors": [
+        "#8cf028"
+      ],
+      "pageHelp": [
+        "Settings for the contour and pulse outputs. P1 sets the width of the pulses, P3 folds the hits behind both outputs, and P5 delays them.\n\nP2, P4 and P6 modulate those three settings. P2 picks which one, or all three, P6 picks the source and P4 sets how much."
+      ],
+      "fields": [
+        {
+          "id": "mod.width",
+          "name": "Pulse Width",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.1862,
+          "disp": {
+            "kind": "exp",
+            "lo": 25.2,
+            "hi": 1000,
+            "unit": "ms"
+          },
+          "help": "The width of the pulses on the pulse outputs: a Gaussian on every hit, as tall as the hit is strong. Each input pulse peaks on its hit as you hear it and starts from nothing when the hit is detected, a Fade earlier, so its rise is short and its fall is this wide: widen it to thicken the decays. Output pulses start at their peak. Turning it reshapes the pulses in flight smoothly."
+        },
+        {
+          "id": "mod.target",
+          "name": "Mod Target",
+          "off": 4,
+          "page": 0,
+          "pot": 1,
+          "type": "f32",
+          "def": 0.375,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Picks which of the three left knobs the page's modulation moves. The knob has four equal zones. From fully down they are Pulse Width, Mod Fold, Mod Delay, then all three at once, which is the white zone. Between the middle of one zone and the middle of the next, the knob crossfades between the two. The ring of a knob that is being moved shows it moving. It does nothing while Target Mod Depth is at noon."
+        },
+        {
+          "id": "mod.fold",
+          "name": "Mod Fold",
+          "off": 8,
+          "page": 0,
+          "pot": 2,
+          "type": "f32",
+          "def": 0,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Folds each hit's strength through a sine before the contour and pulse outputs draw it. Turned up, loud hits fold back down and past zero while quieter ones rise, so the accents of both reorder together; a negative strength makes the contour go below zero and its pulse dip. It works on each hit's strength, never on the signal, so it adds no aliasing."
+        },
+        {
+          "id": "mod.depth",
+          "name": "Target Mod Depth",
+          "off": 12,
+          "page": 0,
+          "pot": 3,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -1,
+            "hi": 1
+          },
+          "help": "How much the source picked on Target Mod Source moves the setting picked on Mod Target. Noon is off. Turning it right adds the source and turning it left subtracts it."
+        },
+        {
+          "id": "mod.delay",
+          "name": "Mod Delay",
+          "off": 16,
+          "page": 0,
+          "pot": 4,
+          "type": "f32",
+          "def": 0,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 500,
+            "unit": "ms"
+          },
+          "help": "Moves the contour and pulse outputs later than the hits that make them, for off-beat and swung modulation. A delayed pulse also knows its hit sooner, so it has room to rise as slowly as it falls."
+        },
+        {
+          "id": "mod.source",
+          "name": "Target Mod Source",
+          "off": 20,
+          "page": 0,
+          "pot": 5,
+          "type": "enum",
+          "zones": 12,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "TKEO",
+              "TKEO out",
+              "CV In",
+              "CV 2",
+              "CV 3",
+              "Pulses",
+              "Contour",
+              "Pulses out",
+              "Contour out",
+              "Trig In",
+              "Trig 2",
+              "Env 2"
+            ]
+          },
+          "help": "Picks the source of this page's modulation. It is the same wheel of sources as on the Routing page, with the same colored segments."
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "kind": "name",
+      "hash": 1312902493,
+      "size": 24,
+      "off": 125
+    }
+  ],
+  "buttons": [
+    {
+      "id": "b1",
+      "name": "Page",
+      "role": "modal",
+      "actions": [
+        {
+          "gesture": "click",
+          "label": "Primary / Depth",
+          "help": "Primary ↔ Depth, on release"
+        },
+        {
+          "gesture": "hold-b1-b2",
+          "label": "Save boot state",
+          "help": "Saves Primary, Depth, Routing, Engine settings, Feedback, Mod and Options as the boot state. Three white flashes confirm a successful save; if saving fails, there is no confirmation and the previous boot preset is kept.\n\n- **Gesture:** Hold B1 + B2 for 0.33 s\n- **Writes:** Slot 1, the boot slot\n- **History:** The save it replaces joins slots 2–16; the oldest drops off\n- **Confirms:** Three white flashes"
+        },
+        {
+          "gesture": "hold-b1-b3",
+          "label": "Factory reset, all pages",
+          "help": "Every knob page returns to its factory defaults, whichever page you're on. Your save is untouched. B2+B3 restores saved controls.\n\n- **Gesture:** Hold B1 + B3 for 0.5 s\n- **Affects:** All six knob pages\n- **Confirms:** Three white flashes"
+        }
+      ],
+      "help": "Steps between the Primary and Depth pages. From a B3 page, the first press returns to whichever you left.",
+      "see": [
+        "b3"
+      ]
+    },
+    {
+      "id": "b2",
+      "name": "Slice / Flip",
+      "role": "modal",
+      "actions": [
+        {
+          "gesture": "press",
+          "label": "Slice",
+          "help": "Slice both channels, on release"
+        },
+        {
+          "gesture": "hold",
+          "label": "Polarity flip: P1/P2 direction",
+          "help": "Hold B2 and nudge Pitch or Stretch, and its value flips polarity at the same rate: 1.5× forward becomes 1.5× reverse. Flip back and forth for as long as B2 is held. On release, whichever polarity it's in becomes the new setting, and B2 doesn't slice.\n\n- **Gesture:** Hold B2, nudge Pitch or Stretch\n- **Where:** Primary page"
+        },
+        {
+          "gesture": "hold-b2-b3",
+          "label": "Load boot state",
+          "help": "Restores the saved controls. Catch pips show on any setting that was different.\n\n- **Gesture:** Hold B2 + B3 for 0.5 s\n- **Reads:** Slot 1; nothing if empty\n- **At power-up:** Slot 1, or factory defaults if empty\n- **Confirms:** Three white flashes"
+        }
+      ],
+      "help": "Tap to slice; it fires on release, and never as part of a chord. Hold it to flip Pitch or Stretch.",
+      "see": [
+        "perf.threshold",
+        "trig.in"
+      ]
+    },
+    {
+      "id": "b3",
+      "name": "Page / Shift",
+      "role": "modal",
+      "actions": [
+        {
+          "gesture": "click",
+          "label": "Engine / Routing / Feedback / Mod",
+          "help": "Engine → Routing → Feedback → Mod, on release (Engine first)"
+        },
+        {
+          "gesture": "hold",
+          "label": "Control all on Routing and Depth; elsewhere Shift, snap knobs to their target",
+          "help": "Hold SHIFT and nudge any knob, on any page but Routing and Depth, and it snaps to its factory default. Nudge back the other way while still holding and it returns. It's the per-knob factory reset.\n\n- **Gesture:** Hold B3 (SHIFT), nudge any knob\n- **Where:** Every page but Routing and Depth\n- **Target:** Factory, or your save point (web programmer)"
+        }
+      ],
+      "help": "Steps through the Engine settings, Feedback, Mod and Routing pages, Engine settings first. Hold it on Routing or Depth to move all six knobs at once; on the other pages, hold it for SHIFT, to snap knobs to their targets.",
+      "see": [
+        "b1",
+        "opt.snap"
+      ]
+    }
+  ],
+  "jacks": [
+    {
+      "id": "in.l",
+      "name": "In L",
+      "short": "IN L",
+      "sig": "audio-in",
+      "help": "Left input. How the two channels are detected and sliced is set by Stereo Mode."
+    },
+    {
+      "id": "in.r",
+      "name": "In R",
+      "short": "IN R",
+      "sig": "audio-in",
+      "help": "Right input."
+    },
+    {
+      "id": "trig.in",
+      "name": "Trig In",
+      "short": "TRIG IN",
+      "sig": "trig",
+      "help": "An incoming trigger starts a new slice.",
+      "see": [
+        "jack.j3.function"
+      ]
+    },
+    {
+      "id": "cv.in",
+      "name": "CV In",
+      "short": "CV IN",
+      "sig": "cv-bi",
+      "help": "Incoming voltage is a source on the routing knobs, with its own depth on each knob.",
+      "see": [
+        "jack.j4.function"
+      ]
+    },
+    {
+      "id": "trig.1",
+      "name": "Trig 1",
+      "short": "TRIG 1",
+      "sig": "trig",
+      "help": "Sends a trigger whenever a slice starts.",
+      "see": [
+        "jack.j5.function"
+      ]
+    },
+    {
+      "id": "env.1",
+      "name": "Env 1",
+      "short": "ENV 1",
+      "sig": "cv-uni",
+      "help": "Sends the input envelope from this jack.",
+      "see": [
+        "jack.j6.function"
+      ]
+    },
+    {
+      "id": "trig.2",
+      "name": "Trig 2",
+      "short": "TRIG 2",
+      "sig": "cv-bi",
+      "help": "Sends the input contour from this jack.",
+      "see": [
+        "jack.j7.function"
+      ]
+    },
+    {
+      "id": "env.2",
+      "name": "Env 2",
+      "short": "ENV 2",
+      "sig": "cv-bi",
+      "help": "Sends the input pulses from this jack.",
+      "see": [
+        "jack.j8.function"
+      ]
+    },
+    {
+      "id": "out.l",
+      "name": "Out L",
+      "short": "OUT L",
+      "sig": "audio-out",
+      "help": "Left output, after the dry/wet mix. There is no dry normalling in hardware."
+    },
+    {
+      "id": "out.r",
+      "name": "Out R",
+      "short": "OUT R",
+      "sig": "audio-out",
+      "help": "Right output, after the dry/wet mix."
+    }
+  ],
+  "manual": {
+    "preamble": "Incoming stereo is stretched while its envelope and transients are tracked in parallel. When a transient passes the threshold, the lagging read head snaps to the current moment with a short crossfade and stretches on from there: time stretching that stays locked to the rhythm of the input. **Pitch and time are fully decoupled, and can run forwards or backwards independently.** The engine is [Keyframe Time Stretching via Extrema Sampling](https://github.com/heavylight-industries/dafx26-paper) (DAFx26).",
+    "sections": [
+      {
+        "id": "routing",
+        "title": "Routing",
+        "body": "Each potentiometer is divided into equal colored segments that set which source that control's modulation comes from. Out of the box there are four, in this order around the knob:\n\n- Red · TKEO, the input envelope follower\n- Orange · the input's pulses\n- Lime · the input's contour\n- White · external CV input\n\nThe options add more segments, and the others squeeze up to make room. With the output follower on, its three come after the contour:\n\n- Blue · the output follower's TKEO\n- Cyan · the output's pulses\n- Lavender · the output's contour\n\nEach jack set to Routing source comes after those, in the order of the jacks on the panel, top row then bottom row:\n\n- Teal · the Trig In jack\n- Purple · CV 2, the Trig 1 jack\n- Yellow · the Trig 2 jack\n- White · the CV In jack, the external CV input above\n- Green · CV 3, the Env 1 jack\n- Ice · the Env 2 jack\n\nThe selected segment glows with its source's live level, so you can see whether anything is arriving. The default is the input follower; how hard each source pushes is set on the Depth page.\n\n**Play it live.** Switching a knob's source crossfades from the old one over 50 ms. Hold B3 and turn one knob to step all six along their wheels together.\n\nThe white segment is there while CV In is a routing source, as it is out of the box.\n\nEach of the six CV jacks has its own function (web programmer, Options): a CV input straight to one Primary knob, where 5 V is the knob's full range; a slice trigger input; an output; or a **Routing source**, which gives the jack its own segment on every routing knob. **Output Follower Mods** adds the output follower's envelope, pulses and contour to the routing knobs. Saved with each preset."
+      },
+      {
+        "id": "secondary",
+        "title": "Engine settings",
+        "body": "Deeper engine parameters: the envelope followers, overall latency and fade time, the nonlinear saturators, and more."
+      },
+      {
+        "id": "gestures",
+        "title": "Gestures",
+        "body": "A small set of button moves for saving, loading, flipping direction and snapping knobs home, and how the panel's lights answer them. Each works the same on every page.\n\n- **Save**: hold B1 + B2 for 0.33 s\n- **Load**: hold B2 + B3 for 0.5 s\n- **Factory reset**: hold B1 + B3 for 0.5 s\n- **Polarity flip**: hold B2, nudge Pitch or Stretch\n- **Shift snap**: hold B3, nudge any knob\n- **Control all**: hold B3 on Routing or Depth, turn one knob\n- **Zero a depth**: hold B2 on Depth, nudge a knob\n- **Slice**: tap B2; it fires on release"
+      },
+      {
+        "id": "catch",
+        "title": "Pot Catch",
+        "body": "Every page stores its own value for each knob. After a page switch or a load, a knob is **decoupled** until the pot sweeps through the stored value. The ring dims and shows a pip there. Once the pot passes the pip, it catches and tracks. Nothing ever jumps.\n\nA knob that is being modulated also shows a pip. Its ring shows the modulated value, and the pip stays at the knob's own value for as long as the modulation is on.\n\nOn the Routing page catch is per zone: entering the stored zone is enough."
+      },
+      {
+        "id": "slicing",
+        "title": "Slicing",
+        "body": "A slice snaps the read heads to the current moment with one fade-length crossfade, and re-anchors the stretch grid from either direction.\n\nManual and external slices are always accepted, even with auto-slicing muted at the top of P3. Each detector keeps events at least 23 ms apart. Automatic splices are also limited by the Fade; manual and external slices bypass the detector hold-off.\n\n- **Auto:** Detected transients above P3\n- **Manual:** B2, on release\n- **External:** Trig In rising edge\n- **Reports:** Trig 1 pulse, B2 dark flash"
+      },
+      {
+        "id": "panel",
+        "title": "Reading the Panel",
+        "body": "All three buttons wear the visible page's color, so activity reads against it: B2 blinks dark on every slice, and a save, load or factory reset confirms with three bright white flashes on all three buttons.\n\nThe pips at six o'clock under P3–P6 always show the slices, the input's contour, TKEO and the input's pulses, on every page and whatever the jacks are set to carry: the factory jacks' signals, in that order. The slice pip holds for 60 ms, so a 10 ms pulse is easy to see. A folded contour or pulse shows by its size.\n\n- **P3 pip:** Slice triggers\n- **P4 pip:** Contour\n- **P5 pip:** TKEO, the input envelope; red on input clip\n- **P6 pip:** Pulses\n- **Slice:** B2 blinks dark\n- **Save, load, reset:** Three white flashes on all three buttons"
+      }
+    ],
+    "presets": {
+      "help": "The slots are a **save history**. Slot 1 is always your latest save, and slots 2–16 keep the fifteen before it; once they're full, each new save replaces the oldest. Panel saves name themselves **Save 1**, **Save 2** and so on, so the programmer shows their order; a name you give a save in the programmer is kept. Recall an older one from the web programmer: load it onto the module, then save from the panel to make it your latest. Presets include Primary, Depth, Routing, Engine settings, Feedback, Mod and Options."
+    }
+  }
+}
