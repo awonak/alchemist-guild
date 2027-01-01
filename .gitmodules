@@ -7,6 +7,9 @@
 [submodule "firmwares/awonak/autophage"]
 	path = firmwares/awonak/autophage
 	url = https://github.com/awonak/autophage.git
+[submodule "firmwares/nickmarrone/lapis-philosophorum"]
+	path = firmwares/nickmarrone/lapis-philosophorum
+	url = https://github.com/nickmarrone/lapis-philosophorum.git
 [submodule "firmwares/heavylight-industries/capicola"]
 	path = firmwares/heavylight-industries/capicola
 	url = https://github.com/heavylight-industries/capicola.git
