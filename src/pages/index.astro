@@ -1,0 +1,32 @@
+---
+import '../styles/global.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Open-source community firmware catalog and WebDFU flasher for Hermetic Modular's Alchemy Lab."
+    />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <link rel="icon" href={`${base}/favicon.ico`} />
+    <meta name="generator" content={Astro.generator} />
+    <title>Alchemist Guild — Community Firmwares for Alchemy Lab</title>
+  </head>
+  <body class="min-h-screen bg-[#0b0d10] text-zinc-100 antialiased">
+    <main class="mx-auto max-w-4xl px-6 py-16">
+      <h1 class="text-3xl font-semibold tracking-tight text-amber-400">
+        Alchemist Guild
+      </h1>
+      <p class="mt-3 text-zinc-400">
+        Community firmware catalog and WebDFU flasher for Hermetic Modular's Alchemy Lab.
+      </p>
+    </main>
+  </body>
+</html>

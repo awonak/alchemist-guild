@@ -1,0 +1,4 @@
+# Maintainer-protected paths
+/overrides/ @awonak
+/.github/   @awonak
+/scripts/   @awonak
