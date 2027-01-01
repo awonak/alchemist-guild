@@ -1,0 +1,273 @@
+---
+import type { FirmwareSurfaceModel } from '../lib/descriptor';
+import {
+  PANEL_MM,
+  computeKnobPointer,
+  describeClockwiseArc,
+  formatSvgPotLabel,
+} from '../lib/panel-geometry';
+
+interface Props {
+  surface: FirmwareSurfaceModel;
+  authorLogin: string;
+  class?: string;
+}
+
+const { surface, authorLogin, class: className = '' } = Astro.props;
+const primaryPage = surface.pages[0];
+const accent = primaryPage?.accentColor ?? surface.defaultAccentColor;
+const titleUpper = surface.firmwareName.toUpperCase().slice(0, 14);
+---
+
+<svg
+  viewBox={`0 0 ${PANEL_MM.width} ${PANEL_MM.height}`}
+  class={`select-none ${className}`}
+  role="img"
+  aria-label={`${surface.firmwareName} 12HP Alchemy Lab V2 panel preview`}
+>
+  <!-- Anodized matte obsidian panel body (zero background art) -->
+  <rect
+    x="0.3"
+    y="0.3"
+    width={PANEL_MM.width - 0.6}
+    height={PANEL_MM.height - 0.6}
+    rx="1.3"
+    fill="#14171d"
+    stroke="#2d3441"
+    stroke-width="0.6"
+  />
+
+  <!-- 4 Eurorack corner mounting slots -->
+  {
+    PANEL_MM.mountingSlots.map((slot) => (
+      <rect
+        x={slot.cx - slot.w / 2}
+        y={slot.cy - slot.h / 2}
+        width={slot.w}
+        height={slot.h}
+        rx={slot.h / 2}
+        fill="#0b0d10"
+        stroke="#2a303c"
+        stroke-width="0.45"
+      />
+    ))
+  }
+
+  <!-- Top firmware title + horizontal bar -->
+  <text
+    x={PANEL_MM.width / 2}
+    y={PANEL_MM.titleY}
+    text-anchor="middle"
+    fill="#e5d5b3"
+    font-size="3.1"
+    font-weight="600"
+    letter-spacing="0.35"
+  >
+    {titleUpper}
+  </text>
+  <line
+    x1="2.0"
+    y1={PANEL_MM.topBarY}
+    x2={PANEL_MM.width - 2.0}
+    y2={PANEL_MM.topBarY}
+    stroke="#3a3326"
+    stroke-width="0.4"
+  />
+
+  <!-- 6 Pots (P1–P6) + LED ring arcs + labels -->
+  {
+    PANEL_MM.pots.map((potGeo) => {
+      const potModel = primaryPage?.pots[potGeo.index] ?? null;
+      const norm = potModel?.defaultNorm ?? 0.5;
+      const label = formatSvgPotLabel(potModel?.label ?? potGeo.id, 12);
+      const trackPath = describeClockwiseArc(
+        potGeo.cx,
+        potGeo.cy,
+        PANEL_MM.potLedRingRadius,
+        PANEL_MM.arcStartDeg,
+        PANEL_MM.arcSweepDeg,
+      );
+      const activePath = describeClockwiseArc(
+        potGeo.cx,
+        potGeo.cy,
+        PANEL_MM.potLedRingRadius,
+        PANEL_MM.arcStartDeg,
+        Math.max(8, norm * PANEL_MM.arcSweepDeg),
+      );
+      const ptr = computeKnobPointer(potGeo.cx, potGeo.cy, norm, 1.8, 6.0);
+
+      return (
+        <g>
+          <path
+            d={trackPath}
+            fill="none"
+            stroke="#232934"
+            stroke-width={PANEL_MM.potLedStrokeWidth}
+            stroke-linecap="round"
+          />
+          <path
+            d={activePath}
+            fill="none"
+            stroke={accent}
+            stroke-width={PANEL_MM.potLedStrokeWidth}
+            stroke-linecap="round"
+          />
+          <rect
+            x={potGeo.cx - 0.75}
+            y={potGeo.cy + PANEL_MM.potBottomPipOffsetY - 0.5}
+            width="1.5"
+            height="1.0"
+            rx="0.45"
+            fill={accent}
+            opacity="0.7"
+          />
+          <circle
+            cx={potGeo.cx}
+            cy={potGeo.cy}
+            r={PANEL_MM.potCapRadius}
+            fill="#1b2029"
+            stroke="#363f4e"
+            stroke-width="0.5"
+          />
+          <line
+            x1={ptr.x1}
+            y1={ptr.y1}
+            x2={ptr.x2}
+            y2={ptr.y2}
+            stroke="#e8ecf2"
+            stroke-width="0.75"
+            stroke-linecap="round"
+          />
+          <text
+            x={potGeo.cx}
+            y={potGeo.cy + PANEL_MM.potLabelOffsetY}
+            text-anchor="middle"
+            fill="#c6cdd9"
+            font-size="2.15"
+            font-weight="600"
+          >
+            {label}
+          </text>
+        </g>
+      );
+    })
+  }
+
+  <!-- 3 Center Buttons (B1–B3) + top/bottom LED dots -->
+  {
+    PANEL_MM.buttons.map((btnGeo, idx) => {
+      const btnModel = surface.buttons[idx];
+      const shortLbl = (btnModel?.shortLabel ?? btnGeo.id).toUpperCase().slice(0, 8);
+      return (
+        <g>
+          <circle
+            cx={btnGeo.cx}
+            cy={btnGeo.cy + PANEL_MM.buttonTopLedOffsetY}
+            r="0.75"
+            fill={ idx === 0 ? accent : '#2b323f' }
+          />
+          <circle
+            cx={btnGeo.cx}
+            cy={btnGeo.cy}
+            r={PANEL_MM.buttonRadius}
+            fill="#1a1f27"
+            stroke="#3b4454"
+            stroke-width="0.5"
+          />
+          <circle
+            cx={btnGeo.cx}
+            cy={btnGeo.cy + PANEL_MM.buttonBottomLedOffsetY}
+            r="0.75"
+            fill="#2b323f"
+          />
+          <text
+            x={btnGeo.cx}
+            y={btnGeo.cy + PANEL_MM.buttonLabelOffsetY}
+            text-anchor="middle"
+            fill="#8f98a8"
+            font-size="1.95"
+            font-weight="500"
+          >
+            {shortLbl}
+          </text>
+        </g>
+      );
+    })
+  }
+
+  <!-- Centered front-panel USB-C port -->
+  <rect
+    x={PANEL_MM.usbC.cx - PANEL_MM.usbC.w / 2}
+    y={PANEL_MM.usbC.cy - PANEL_MM.usbC.h / 2}
+    width={PANEL_MM.usbC.w}
+    height={PANEL_MM.usbC.h}
+    rx={PANEL_MM.usbC.h / 2}
+    fill="#0c0e12"
+    stroke="#4a5365"
+    stroke-width="0.5"
+  />
+  <rect
+    x={PANEL_MM.usbC.cx - 2.9}
+    y={PANEL_MM.usbC.cy - 0.35}
+    width="5.8"
+    height="0.7"
+    rx="0.35"
+    fill="#5e687c"
+  />
+
+  <!-- Left input column normalled hairline -->
+  <line x1="6.70" y1="103.6" x2="6.70" y2="109.5" stroke="#363e4c" stroke-width="0.38" />
+
+  <!-- 10 Jacks (J1–J10) in column-major 2×5 grid -->
+  {
+    PANEL_MM.jacks.map((jackGeo) => {
+      const jackModel = surface.jacks[jackGeo.jackNumber - 1];
+      const lbl = (jackModel?.shortLabel ?? jackGeo.id).toUpperCase().slice(0, 6);
+      const isAudio = jackGeo.jackNumber <= 2 || jackGeo.jackNumber >= 9;
+      return (
+        <g>
+          <circle
+            cx={jackGeo.cx}
+            cy={jackGeo.cy}
+            r={PANEL_MM.jackOuterRadius}
+            fill="#1f2530"
+            stroke={isAudio ? '#838d9f' : '#576173'}
+            stroke-width="0.65"
+          />
+          <circle cx={jackGeo.cx} cy={jackGeo.cy} r={PANEL_MM.jackInnerRadius} fill="#090b0e" />
+          <text
+            x={jackGeo.cx}
+            y={jackGeo.labelY}
+            text-anchor="middle"
+            fill="#a3acb9"
+            font-size="1.95"
+            font-weight="600"
+          >
+            {lbl}
+          </text>
+        </g>
+      );
+    })
+  }
+
+  <!-- Bottom horizontal bar + HM watermark + @author -->
+  <line
+    x1="2.0"
+    y1={PANEL_MM.bottomBarY}
+    x2={PANEL_MM.width - 2.0}
+    y2={PANEL_MM.bottomBarY}
+    stroke="#3a3326"
+    stroke-width="0.4"
+  />
+  <text
+    x={PANEL_MM.width / 2}
+    y={PANEL_MM.footerY}
+    text-anchor="middle"
+    fill="#7f8796"
+    font-size="2.15"
+    font-weight="600"
+  >
+    <tspan fill="#a89467" font-weight="700">HM</tspan>{' '}
+    <tspan>@{authorLogin.slice(0, 13)}</tspan>
+  </text>
+</svg>

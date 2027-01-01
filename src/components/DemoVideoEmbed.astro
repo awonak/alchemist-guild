@@ -1,0 +1,110 @@
+---
+interface Props {
+  demoVideoUrl: string | null | undefined;
+  firmwareTitle: string;
+}
+
+const { demoVideoUrl, firmwareTitle } = Astro.props;
+
+function resolveVideoEmbed(rawUrl: string | null | undefined):
+  | { kind: 'iframe'; embedUrl: string }
+  | { kind: 'video'; src: string }
+  | null {
+  if (!rawUrl) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+  // YouTube (`youtube.com/watch?v=ID`, `youtube.com/shorts/ID`, `youtube.com/embed/ID`, `youtu.be/ID`)
+  let ytId: string | null = null;
+  if (host === 'youtu.be') {
+    ytId = parsed.pathname.split('/').filter(Boolean)[0] ?? null;
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'm.youtube.com') {
+    if (parsed.pathname === '/watch') {
+      ytId = parsed.searchParams.get('v');
+    } else {
+      const segs = parsed.pathname.split('/').filter(Boolean);
+      if ((segs[0] === 'embed' || segs[0] === 'shorts' || segs[0] === 'live') && segs[1]) {
+        ytId = segs[1];
+      }
+    }
+  }
+  if (ytId && /^[A-Za-z0-9_-]{6,20}$/.test(ytId)) {
+    return {
+      kind: 'iframe',
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?rel=0`,
+    };
+  }
+
+  // Vimeo (`vimeo.com/123456789` or `player.vimeo.com/video/123456789`)
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const match = parsed.pathname.match(/\/(?:video\/)?(\d+)/);
+    if (match?.[1]) {
+      return {
+        kind: 'iframe',
+        embedUrl: `https://player.vimeo.com/video/${match[1]}?dnt=1`,
+      };
+    }
+  }
+
+  // Direct `.mp4` / `.webm` media URL
+  if (/\.(?:mp4|webm|ogg)$/i.test(parsed.pathname)) {
+    return { kind: 'video', src: parsed.toString() };
+  }
+
+  return null;
+}
+
+const resolved = resolveVideoEmbed(demoVideoUrl);
+---
+
+{
+  resolved && (
+    <section class="guild-card overflow-hidden" aria-label={`${firmwareTitle} demo video`}>
+      <div
+        class="flex items-center justify-between border-b px-5 py-3"
+        style="border-color: var(--border-subtle);"
+      >
+        <h2 class="text-sm font-semibold tracking-tight" style="color: var(--text-primary);">
+          Demo Video
+        </h2>
+        {demoVideoUrl && (
+          <a
+            href={demoVideoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-xs hover:underline"
+            style="color: var(--text-muted);"
+          >
+            Watch original ↗
+          </a>
+        )}
+      </div>
+
+      <div class="aspect-video w-full bg-black">
+        {resolved.kind === 'iframe' ? (
+          <iframe
+            src={resolved.embedUrl}
+            title={`${firmwareTitle} demo video`}
+            class="h-full w-full border-0"
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          />
+        ) : (
+          <video
+            src={resolved.src}
+            controls
+            preload="metadata"
+            class="h-full w-full"
+          />
+        )}
+      </div>
+    </section>
+  )
+}

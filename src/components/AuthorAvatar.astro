@@ -1,0 +1,26 @@
+---
+interface Props {
+  login: string;
+  avatarUrl: string;
+  size?: 'sm' | 'lg';
+}
+
+const { login, avatarUrl, size = 'sm' } = Astro.props;
+const initials = login.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AG';
+const sizeClasses = size === 'lg' ? 'h-16 w-16 text-lg' : 'h-9 w-9 text-xs';
+---
+
+<span
+  class={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border font-mono font-bold select-none ${sizeClasses}`}
+  style="background-color: var(--bg-inset); border-color: var(--border-subtle); color: var(--accent-gold);"
+  aria-hidden="true"
+>
+  <span>{initials}</span>
+  <img
+    src={avatarUrl}
+    alt=""
+    loading="lazy"
+    class="absolute inset-0 h-full w-full object-cover"
+    onerror="this.style.display='none'"
+  />
+</span>

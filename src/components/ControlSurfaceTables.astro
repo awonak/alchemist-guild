@@ -1,0 +1,525 @@
+---
+import type { FirmwareSurfaceModel } from '../lib/descriptor';
+import { renderInlineMarkdown } from '../lib/descriptor';
+
+interface Props {
+  surface: FirmwareSurfaceModel;
+  readmeUrl: string;
+  webProgrammerUrl: string;
+}
+
+const { surface, readmeUrl, webProgrammerUrl } = Astro.props;
+
+const hasKnobsTab = surface.hasPerformancePager && surface.pages.length > 0;
+const hasModesTab = surface.modeControls.length > 0;
+const hasButtonsTab = surface.hasDeclaredButtons;
+const hasJacksTab = surface.hasDeclaredJacks;
+
+interface TabDef {
+  id: 'knobs' | 'modes' | 'buttons' | 'jacks';
+  label: string;
+}
+
+const tabs: TabDef[] = [];
+if (hasKnobsTab) tabs.push({ id: 'knobs', label: 'Knobs' });
+if (hasModesTab) tabs.push({ id: 'modes', label: 'Modes & Variants' });
+if (hasButtonsTab) tabs.push({ id: 'buttons', label: 'Buttons' });
+if (hasJacksTab) tabs.push({ id: 'jacks', label: 'Jacks' });
+
+const defaultTabId = tabs[0]?.id ?? 'knobs';
+---
+
+<section class="guild-card overflow-hidden" id="performance-controls">
+  <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
+    <h2 class="text-base font-semibold tracking-tight" style="color: var(--text-primary);">
+      Performance Controls
+    </h2>
+    <span class="font-mono text-xs" style="color: var(--text-muted);">
+      HostLink dv:1
+    </span>
+  </div>
+
+  {
+    tabs.length > 1 && (
+      <div
+        role="tablist"
+        aria-label="Performance control categories"
+        class="guild-tablist mt-2 px-5"
+        data-surface-tablist
+      >
+        {tabs.map((tab, idx) => (
+          <button
+            type="button"
+            role="tab"
+            id={`ctrl-tab-${tab.id}`}
+            data-ctrl-tab={tab.id}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            tabindex={idx === 0 ? 0 : -1}
+            class="guild-tab"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  <!-- KNOBS TAB PANEL -->
+  {
+    hasKnobsTab && (
+      <div
+        role="tabpanel"
+        aria-labelledby="ctrl-tab-knobs"
+        data-ctrl-panel="knobs"
+        hidden={defaultTabId !== 'knobs' ? true : undefined}
+      >
+        <div class="divide-y" style="border-color: var(--border-subtle);">
+          {surface.pages.map((pg) => (
+            <div class="p-5">
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="flex items-center gap-2 text-sm font-semibold">
+                  <span
+                    class="inline-block h-2.5 w-2.5 rounded-full"
+                    style={`background-color: ${pg.accentColor};`}
+                    aria-hidden="true"
+                  />
+                  <span>{pg.name}</span>
+                </h3>
+              </div>
+
+              <div
+                tabindex="0"
+                role="region"
+                aria-label={`${pg.name} knobs`}
+                class="guild-table-region rounded-lg border"
+                style="border-color: var(--border-subtle);"
+              >
+                <table class="guild-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Pot</th>
+                      <th scope="col">Parameter</th>
+                      <th scope="col">Range / Default</th>
+                      <th scope="col">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pg.pots.map((pot, potIdx) => {
+                      const hwId = `P${potIdx + 1}`;
+                      if (!pot) {
+                        return (
+                          <tr>
+                            <th scope="row">{hwId}</th>
+                            <td data-col-label="Parameter" style="color: var(--text-muted);">
+                              —
+                            </td>
+                            <td data-col-label="Range" style="color: var(--text-muted);">
+                              —
+                            </td>
+                            <td data-col-label="Description" style="color: var(--text-muted);">
+                              Unassigned on this page
+                            </td>
+                          </tr>
+                        );
+                      }
+                      const seeTargets = pot.seeIds
+                        .map((id) => surface.seeTargets[id])
+                        .filter(Boolean);
+                      return (
+                        <tr
+                          data-surface-row={`pot:${pot.fieldId}`}
+                          data-focus-page={pg.index}
+                          data-focus-pot={pot.potIndex}
+                          class="cursor-pointer transition-colors"
+                        >
+                          <th scope="row">{pot.hardwareId}</th>
+                          <td data-col-label="Parameter" class="font-medium">
+                            <span style={`color: ${pg.accentColor};`} class="font-mono font-semibold">
+                              {pot.label}
+                            </span>
+                          </td>
+                          <td data-col-label="Range" class="font-mono text-xs" style="color: var(--text-secondary);">
+                            <div>{pot.rangeSummary}</div>
+                            <div style="color: var(--text-muted);">Def: {pot.defaultSummary}</div>
+                          </td>
+                          <td data-col-label="Description" class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                            {pot.help ? (
+                              <span set:html={renderInlineMarkdown(pot.help)} />
+                            ) : (
+                              <span style="color: var(--text-muted);">—</span>
+                            )}
+                            {seeTargets.length > 0 && (
+                              <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                                <span class="font-mono text-[11px]" style="color: var(--text-muted);">
+                                  See:
+                                </span>
+                                {seeTargets.map((t) => (
+                                  <button
+                                    type="button"
+                                    data-table-see-id={t.id}
+                                    class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:underline cursor-pointer"
+                                    style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                                  >
+                                    {t.hardwareId ? `${t.hardwareId} · ${t.label}` : t.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  <!-- MODES & VARIANTS TAB PANEL (e.g. Athanor ButtonBank stateful enums) -->
+  {
+    hasModesTab && (
+      <div
+        role="tabpanel"
+        aria-labelledby="ctrl-tab-modes"
+        data-ctrl-panel="modes"
+        hidden={defaultTabId !== 'modes' ? true : undefined}
+      >
+        <div class="p-5">
+          <div
+            tabindex="0"
+            role="region"
+            aria-label="Performance modes and variants"
+            class="guild-table-region rounded-lg border"
+            style="border-color: var(--border-subtle);"
+          >
+            <table class="guild-table">
+              <thead>
+                <tr>
+                  <th scope="col">Control</th>
+                  <th scope="col">Variants / Options</th>
+                  <th scope="col">Default</th>
+                </tr>
+              </thead>
+              <tbody>
+                {surface.modeControls.map((mc) => (
+                  <tr>
+                    <th scope="row">{mc.name}</th>
+                    <td data-col-label="Options">
+                      <div class="flex flex-wrap gap-1.5">
+                        {mc.options.map((opt) => (
+                          <span
+                            class="rounded px-2 py-0.5 font-mono text-xs"
+                            style={
+                              opt === mc.defaultOption
+                                ? 'background-color: var(--accent-gold-soft); color: var(--accent-gold); border: 1px solid var(--border-subtle);'
+                                : 'background-color: var(--bg-inset); color: var(--text-secondary); border: 1px solid var(--border-subtle);'
+                            }
+                          >
+                            {opt}
+                          </span>
+                        ))}
+                      </div>
+                      {mc.help && (
+                        <p
+                          class="mt-1.5 text-xs leading-relaxed"
+                          style="color: var(--text-secondary);"
+                          set:html={renderInlineMarkdown(mc.help)}
+                        />
+                      )}
+                    </td>
+                    <td data-col-label="Default" class="font-mono text-xs" style="color: var(--text-secondary);">
+                      {mc.defaultOption ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  <!-- BUTTONS & GESTURES TAB PANEL -->
+  {
+    hasButtonsTab && (
+      <div
+        role="tabpanel"
+        aria-labelledby="ctrl-tab-buttons"
+        data-ctrl-panel="buttons"
+        hidden={defaultTabId !== 'buttons' ? true : undefined}
+      >
+        <div class="p-5">
+          <div
+            tabindex="0"
+            role="region"
+            aria-label="Buttons and panel gestures"
+            class="guild-table-region rounded-lg border"
+            style="border-color: var(--border-subtle);"
+          >
+            <table class="guild-table">
+              <thead>
+                <tr>
+                  <th scope="col">Button</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Gestures</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {surface.buttons.map((btn) => (
+                  <tr
+                    data-surface-row={`button:${btn.hardwareId}`}
+                    data-focus-button={btn.buttonIndex}
+                    class="cursor-pointer"
+                  >
+                    <th scope="row">{btn.hardwareId}</th>
+                    <td data-col-label="Name" class="font-medium">
+                      {btn.label}
+                    </td>
+                    <td data-col-label="Gestures">
+                      {btn.gestures.length > 0 ? (
+                        <ul class="space-y-1 text-xs">
+                          {btn.gestures.map((g) => (
+                            <li class="flex flex-wrap items-baseline gap-1.5">
+                              <span
+                                class="rounded px-1.5 py-0.5 font-mono text-[11px]"
+                                style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--accent-gold);"
+                              >
+                                {g.gesture}
+                              </span>
+                              <span style="color: var(--text-secondary);">{g.label}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span style="color: var(--text-muted);">—</span>
+                      )}
+                    </td>
+                    <td
+                      data-col-label="Details"
+                      class="text-xs leading-relaxed"
+                      style="color: var(--text-secondary);"
+                    >
+                      {btn.help ? (
+                        <span set:html={renderInlineMarkdown(btn.help)} />
+                      ) : (
+                        <span style="color: var(--text-muted);">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  <!-- JACKS TAB PANEL -->
+  {
+    hasJacksTab && (
+      <div
+        role="tabpanel"
+        aria-labelledby="ctrl-tab-jacks"
+        data-ctrl-panel="jacks"
+        hidden={defaultTabId !== 'jacks' ? true : undefined}
+      >
+        <div class="p-5">
+          <div
+            tabindex="0"
+            role="region"
+            aria-label="Panel audio and CV jacks"
+            class="guild-table-region rounded-lg border"
+            style="border-color: var(--border-subtle);"
+          >
+            <table class="guild-table">
+              <thead>
+                <tr>
+                  <th scope="col">Jack</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Signal</th>
+                  <th scope="col">Function</th>
+                </tr>
+              </thead>
+              <tbody>
+                {surface.jacks.map((jack) => {
+                  const seeTargets = jack.seeIds
+                    .map((id) => surface.seeTargets[id])
+                    .filter(Boolean);
+                  return (
+                    <tr
+                      data-surface-row={`jack:${jack.hardwareId}`}
+                      data-focus-jack={jack.jackNumber}
+                      class="cursor-pointer"
+                    >
+                      <th scope="row">
+                        <span>{jack.hardwareId}</span>
+                        <span class="ml-1.5 text-xs font-normal" style="color: var(--text-muted);">
+                          ({jack.shortLabel})
+                        </span>
+                      </th>
+                      <td data-col-label="Name" class="font-medium">
+                        {jack.name}
+                      </td>
+                      <td data-col-label="Signal">
+                        <span
+                          class="rounded px-2 py-0.5 font-mono text-xs"
+                          style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+                        >
+                          {jack.signalLabel}
+                        </span>
+                      </td>
+                      <td
+                        data-col-label="Function"
+                        class="text-xs leading-relaxed"
+                        style="color: var(--text-secondary);"
+                      >
+                        {jack.help ? (
+                          <span set:html={renderInlineMarkdown(jack.help)} />
+                        ) : (
+                          <span style="color: var(--text-muted);">—</span>
+                        )}
+                        {seeTargets.length > 0 && (
+                          <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                            <span class="font-mono text-[11px]" style="color: var(--text-muted);">
+                              Modulates:
+                            </span>
+                            {seeTargets.map((t) => (
+                              <button
+                                type="button"
+                                data-table-see-id={t.id}
+                                class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:underline cursor-pointer"
+                                style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                              >
+                                {t.hardwareId ? `${t.hardwareId} · ${t.label}` : t.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  <!-- Reference footer pointing to full README & Web Programmer for Settings/Presets -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5 text-xs"
+    style="border-color: var(--border-subtle); background-color: var(--bg-elevated); color: var(--text-secondary);"
+  >
+    <span>
+      Full manual, settings pages, and preset management live in the firmware README & Web
+      Programmer.
+    </span>
+    <div class="flex items-center gap-3 font-medium">
+      <a
+        href={readmeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline underline-offset-2"
+        style="color: var(--accent-gold);"
+      >
+        Read Full README →
+      </a>
+      <a
+        href={webProgrammerUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline underline-offset-2"
+        style="color: var(--text-primary);"
+      >
+        Live Settings & Presets →
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const section = document.getElementById('performance-controls');
+  if (section) {
+    const tabs = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-ctrl-tab]'));
+    const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-ctrl-panel]'));
+
+    const activateTab = (tabId: string, focusTab = false) => {
+      tabs.forEach((t) => {
+        const selected = t.dataset.ctrlTab === tabId;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+        if (selected && focusTab) t.focus();
+      });
+      panels.forEach((p) => {
+        p.hidden = p.dataset.ctrlPanel !== tabId;
+      });
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.ctrlTab) activateTab(tab.dataset.ctrlTab, false);
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const idx = tabs.indexOf(tab);
+        let next = idx;
+        if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        const targetId = tabs[next]?.dataset.ctrlTab;
+        if (targetId) activateTab(targetId, true);
+      });
+    });
+
+    // Clicking a row or "See also" chip syncs the interactive faceplate
+    section.addEventListener('click', (e) => {
+      const seeBtn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-table-see-id]');
+      if (seeBtn?.dataset.tableSeeId) {
+        e.stopPropagation();
+        activateTab('knobs', false);
+        document.dispatchEvent(
+          new CustomEvent('guild:focus-control', {
+            detail: { fieldId: seeBtn.dataset.tableSeeId },
+          }),
+        );
+        return;
+      }
+
+      const row = (e.target as HTMLElement | null)?.closest<HTMLTableRowElement>('tr[data-surface-row]');
+      if (!row) return;
+      if (row.dataset.focusPot !== undefined) {
+        document.dispatchEvent(
+          new CustomEvent('guild:focus-control', {
+            detail: {
+              pageIndex: Number(row.dataset.focusPage ?? 0),
+              potIndex: Number(row.dataset.focusPot),
+            },
+          }),
+        );
+      } else if (row.dataset.focusButton !== undefined) {
+        document.dispatchEvent(
+          new CustomEvent('guild:focus-control', {
+            detail: { buttonIndex: Number(row.dataset.focusButton) },
+          }),
+        );
+      } else if (row.dataset.focusJack !== undefined) {
+        document.dispatchEvent(
+          new CustomEvent('guild:focus-control', {
+            detail: { jackNumber: Number(row.dataset.focusJack) },
+          }),
+        );
+      }
+    });
+  }
+</script>
