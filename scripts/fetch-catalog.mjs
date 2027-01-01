@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyFirmwareBinary } from './lib/binary-check.mjs';
@@ -13,6 +13,7 @@ import {
   resolveFirmwareDescriptor,
   selectReleaseBinaryAsset,
 } from './lib/github.mjs';
+import { discoverManualFirmwares, validateSingleManualFirmware } from './lib/manual.mjs';
 import { discoverSubmodules } from './lib/submodules.mjs';
 
 /**
@@ -172,6 +173,99 @@ export async function buildCatalog(options, deps = {}) {
       descriptor,
     });
   }
+
+  // Also load admin-managed manual entries under `manual/<user>/<repo>/`
+  const { entries: manualEntries, errors: manualErrors } = discoverManualFirmwares(repoRoot);
+  if (manualErrors.length > 0) {
+    throw new Error(`Invalid manual/ firmware configuration:\n- ${manualErrors.join('\n- ')}`);
+  }
+
+  const seenIds = new Set(firmwares.map((f) => f.id.toLowerCase()));
+  for (const entry of manualEntries) {
+    const id = `${entry.user}/${entry.repo}`;
+    if (seenIds.has(id.toLowerCase())) {
+      throw new Error(
+        `Duplicate firmware "${id}": exists in both firmwares/ submodules and manual/. Remove one.`,
+      );
+    }
+    seenIds.add(id.toLowerCase());
+
+    console.log(`[catalog] Loading manual entry ${id}...`);
+    const checked = validateSingleManualFirmware(entry);
+    if (!checked.valid || !checked.descriptor || !checked.binaryResult || !entry.binPath || !entry.binName) {
+      throw new Error(
+        `Manual firmware validation failed for "${id}":\n- ${checked.errors.join('\n- ')}`,
+      );
+    }
+
+    const { descriptor, meta, binaryResult } = checked;
+    const fwVersion = descriptor.module.fw?.trim() || '0.0.0';
+    const tag = fwVersion.startsWith('v') ? fwVersion : `v${fwVersion}`;
+
+    const binBuf = readFileSync(entry.binPath);
+    const relBinDir = path.posix.join('firmwares', entry.user, entry.repo, tag);
+    const relBinPath = path.posix.join(relBinDir, entry.binName);
+    const absBinDir = path.join(publicDir, 'firmwares', entry.user, entry.repo, tag);
+    mkdirSync(absBinDir, { recursive: true });
+    writeFileSync(path.join(absBinDir, entry.binName), binBuf);
+
+    const tagline =
+      meta.tagline ||
+      descriptor.module.tagline?.trim() ||
+      descriptor.manual?.tagline?.trim() ||
+      '';
+    const homepage = meta.homepage || descriptor.module.homepage?.trim() || null;
+    const demoVideo = meta.demoVideo || descriptor.module.demoVideo?.trim() || null;
+    const repoUrl = meta.repoUrl || null;
+    const isGitHubRepo = Boolean(repoUrl && /^https?:\/\/github\.com\/[^/]+\/[^/]+/i.test(repoUrl));
+    const cleanRepoUrl = repoUrl ? repoUrl.replace(/\/+$/, '') : null;
+
+    firmwares.push({
+      id,
+      user: entry.user,
+      repo: entry.repo,
+      title: descriptor.module.name || entry.repo,
+      moduleId: descriptor.module.id,
+      tagline,
+      board: descriptor.module.board || 'v2',
+      tag,
+      commitSha: descriptor.module.git || 'manual',
+      shortCommit: (descriptor.module.git || 'manual').slice(0, 7),
+      fwVersion,
+      sdkVersion: descriptor.module.sdk || null,
+      publishedAt: meta.publishedAt || null,
+      license: meta.license || 'Manual Entry',
+      categories: meta.categories,
+      homepage,
+      demoVideo,
+      repoUrl: cleanRepoUrl,
+      readmeUrl: isGitHubRepo && cleanRepoUrl ? `${cleanRepoUrl}/blob/HEAD/README.md` : null,
+      releaseUrl: isGitHubRepo && cleanRepoUrl ? `${cleanRepoUrl}/releases` : null,
+      webProgrammerUrl: 'https://hermeticmodular.com/program',
+      author: {
+        login: entry.user,
+        displayLogin: entry.user,
+        avatarUrl: `https://github.com/${encodeURIComponent(entry.user)}.png?size=160`,
+        profileUrl: `https://github.com/${encodeURIComponent(entry.user)}`,
+      },
+      capabilities: {
+        hostlink: true,
+        sdCard: Boolean(descriptor.storage?.sd),
+        diagnostics: Boolean(descriptor.diagnostics),
+      },
+      binary: {
+        fileName: entry.binName,
+        path: relBinPath,
+        sizeBytes: binaryResult.byteLength,
+        sha256: binaryResult.sha256,
+        flashAddress: '0x90040000',
+      },
+      descriptorSource: 'manual',
+      descriptor,
+    });
+  }
+
+  firmwares.sort((a, b) => a.id.localeCompare(b.id));
 
   // Group authors & collect unique topic categories
   const authorMap = new Map();

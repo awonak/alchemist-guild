@@ -15,6 +15,7 @@ import {
   resolveFirmwareDescriptor,
   selectReleaseBinaryAsset,
 } from './lib/github.mjs';
+import { discoverManualFirmwares, validateSingleManualFirmware } from './lib/manual.mjs';
 import { discoverSubmodules, parseCodeownersMaintainers } from './lib/submodules.mjs';
 
 export const PR_COMMENT_MARKER = '<!-- alchemist-guild-pr-validation -->';
@@ -442,21 +443,40 @@ async function main() {
   const { submodules, errors: submoduleErrors } = discoverSubmodules(repoRoot);
   globalErrors.push(...submoduleErrors);
 
+  const { entries: manualEntries, errors: manualErrors } = discoverManualFirmwares(repoRoot);
+  globalErrors.push(...manualErrors);
+
+  // Detect duplicate IDs across firmwares/ submodules and manual/ entries
+  const submoduleIds = new Set(submodules.map((s) => `${s.user}/${s.repo}`.toLowerCase()));
+  for (const entry of manualEntries) {
+    const id = `${entry.user}/${entry.repo}`;
+    if (submoduleIds.has(id.toLowerCase())) {
+      globalErrors.push(
+        `Duplicate firmware "${id}": exists in both "firmwares/" submodules and "manual/". Remove one.`,
+      );
+    }
+  }
+
   let targets = submodules;
+  let manualTargets = manualEntries;
 
   if (opts.target) {
-    targets = submodules.filter(
-      (s) => `${s.user}/${s.repo}`.toLowerCase() === opts.target.toLowerCase(),
-    );
-    if (targets.length === 0) {
-      globalErrors.push(`Requested target "${opts.target}" was not found in .gitmodules.`);
+    const want = opts.target.toLowerCase();
+    targets = submodules.filter((s) => `${s.user}/${s.repo}`.toLowerCase() === want);
+    manualTargets = manualEntries.filter((m) => `${m.user}/${m.repo}`.toLowerCase() === want);
+    if (targets.length === 0 && manualTargets.length === 0) {
+      globalErrors.push(
+        `Requested target "${opts.target}" was not found in .gitmodules or manual/.`,
+      );
     }
   } else if (opts.base && !opts.all) {
     const changedFiles = readGitDiffFiles(repoRoot, opts.base, opts.head);
 
-    // Enforce maintainer-only guard on `overrides/**`
-    const touchedOverrides = changedFiles.filter((f) => f.startsWith('overrides/'));
-    if (touchedOverrides.length > 0 && opts.prAuthor) {
+    // Enforce maintainer-only guard on `overrides/**` and `manual/**`
+    const touchedProtected = changedFiles.filter(
+      (f) => f.startsWith('overrides/') || f.startsWith('manual/'),
+    );
+    if (touchedProtected.length > 0 && opts.prAuthor) {
       const codeownersText = readCodeownersFromRefOrDisk(repoRoot, opts.base);
       const maintainers = parseCodeownersMaintainers(codeownersText);
       if (
@@ -467,7 +487,7 @@ async function main() {
         })
       ) {
         globalErrors.push(
-          `Unauthorized changes to maintainer-only override path(s) (${touchedOverrides.join(', ')}) by @${opts.prAuthor}. Community pull requests must provide "*.descriptor.json" upstream.`,
+          `Unauthorized changes to maintainer-only path(s) (${touchedProtected.join(', ')}) by @${opts.prAuthor}. Community pull requests must submit via Git submodule under "firmwares/<user>/<repo>".`,
         );
       }
     }
@@ -487,15 +507,25 @@ async function main() {
       if (fwMatch) touchedIds.add(`${fwMatch[1]}/${fwMatch[2]}`.toLowerCase());
       const ovMatch = file.match(/^overrides\/([^/]+)\/([^/]+)/);
       if (ovMatch) touchedIds.add(`${ovMatch[1]}/${ovMatch[2]}`.toLowerCase());
+      const manMatch = file.match(/^manual\/([^/]+)\/([^/]+)/);
+      if (manMatch) touchedIds.add(`${manMatch[1]}/${manMatch[2]}`.toLowerCase());
     }
 
     targets = submodules.filter((s) => touchedIds.has(`${s.user}/${s.repo}`.toLowerCase()));
+    manualTargets = manualEntries.filter((m) =>
+      touchedIds.has(`${m.user}/${m.repo}`.toLowerCase()),
+    );
   }
 
   const results = [];
   for (const sub of targets) {
     console.log(`Validating ${sub.user}/${sub.repo} @ ${sub.commitSha.slice(0, 7)}...`);
     const res = await validateSingleFirmware(sub, { repoRoot });
+    results.push(res);
+  }
+  for (const entry of manualTargets) {
+    console.log(`Validating manual entry ${entry.user}/${entry.repo}...`);
+    const res = validateSingleManualFirmware(entry);
     results.push(res);
   }
 

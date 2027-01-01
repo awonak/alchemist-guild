@@ -4,7 +4,7 @@ import { renderInlineMarkdown } from '../lib/descriptor';
 
 interface Props {
   surface: FirmwareSurfaceModel;
-  readmeUrl: string;
+  readmeUrl: string | null;
   webProgrammerUrl: string;
 }
 
@@ -424,15 +424,19 @@ const defaultTabId = tabs[0]?.id ?? 'knobs';
       Programmer.
     </span>
     <div class="flex items-center gap-3 font-medium">
-      <a
-        href={readmeUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="underline underline-offset-2"
-        style="color: var(--accent-gold);"
-      >
-        Read Full README →
-      </a>
+      {
+        readmeUrl && (
+          <a
+            href={readmeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline underline-offset-2"
+            style="color: var(--accent-gold);"
+          >
+            Read Full README →
+          </a>
+        )
+      }
       <a
         href={webProgrammerUrl}
         target="_blank"
