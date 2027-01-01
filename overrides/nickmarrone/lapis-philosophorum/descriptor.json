@@ -1,0 +1,890 @@
+{
+  "dv": 1,
+  "module": {
+    "id": "lapis_philosophorum",
+    "name": "Lapis Philosophorum",
+    "fw": "0.1.0",
+    "git": "36a2bc0",
+    "sdk": "0.11.0",
+    "board": "v2",
+    "tagline": "Stereo-linked mastering chain — EQ, glue compression, tape, and a brickwall limiter, with the six CV jacks turned into a modulation source."
+  },
+  "schemaHash": 4142089840,
+  "size": 112,
+  "components": [
+    {
+      "id": "pager",
+      "kind": "pager",
+      "hash": 1346847540,
+      "size": 96,
+      "off": 0,
+      "pages": 4,
+      "pots": 6,
+      "pageNames": [
+        "EQ",
+        "Compressor",
+        "Tape",
+        "Output"
+      ],
+      "pageColors": [
+        "#ffa000",
+        "#0060ff",
+        "#ffb030",
+        "#ff2020"
+      ],
+      "pageHelp": [
+        "Three bands — low shelf, mid peak, high shelf — before anything else in the chain, so the compressor downstream reacts to the tone you set here. B3 cycles the mid band's width.",
+        "A log-domain feed-forward glue compressor, stereo-linked off the two channels' summed power. B3 cycles the character, and each one brings its own knee, sidechain high-pass, and automatic makeup.",
+        "A record/playback emphasis pair around a saturating knee, oversampled and antialiased. B3 cycles the machine. The page has five controls, not six — there was no sixth axis worth inventing.",
+        "The limiter and output trim, plus the CV modulation source on the three middle knobs. Dither is always on and has no control — it was never doing audible work at a level worth a knob."
+      ],
+      "fields": [
+        {
+          "id": "eq.ls.freq",
+          "name": "LS Freq",
+          "off": 0,
+          "type": "f32",
+          "page": 0,
+          "pot": 0,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 20,
+            "hi": 800,
+            "unit": "Hz"
+          },
+          "help": "Corner of the low shelf. Everything below it is lifted or cut together, so this is the control for weight rather than for one note — put it under the material you want to move."
+        },
+        {
+          "id": "eq.ls.gain",
+          "name": "LS Gain",
+          "off": 4,
+          "type": "f32",
+          "page": 0,
+          "pot": 1,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -15,
+            "hi": 15,
+            "unit": "dB"
+          },
+          "help": "How much the low shelf lifts or cuts. Small moves go a long way on a full mix; if you need a large one, the corner is probably in the wrong place."
+        },
+        {
+          "id": "eq.mid.freq",
+          "name": "Mid Freq",
+          "off": 8,
+          "type": "f32",
+          "page": 0,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 200,
+            "hi": 5000,
+            "unit": "Hz"
+          },
+          "help": "Centre of the mid band — the one band that is a peak rather than a shelf, so it acts on a region and leaves everything either side alone. Sweep it with the gain up to find what you are looking for, then set the gain properly."
+        },
+        {
+          "id": "eq.mid.gain",
+          "name": "Mid Gain",
+          "off": 12,
+          "type": "f32",
+          "page": 0,
+          "pot": 3,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -15,
+            "hi": 15,
+            "unit": "dB"
+          },
+          "help": "How much the mid band lifts or cuts. Its width is set by B3, so the same gain can read as a broad tilt or a narrow notch."
+        },
+        {
+          "id": "eq.hs.freq",
+          "name": "HS Freq",
+          "off": 16,
+          "type": "f32",
+          "page": 0,
+          "pot": 4,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 1000,
+            "hi": 20000,
+            "unit": "Hz"
+          },
+          "help": "Corner of the high shelf. Lower corners bring presence and can get harsh; higher ones buy air without touching the body of the mix."
+        },
+        {
+          "id": "eq.hs.gain",
+          "name": "HS Gain",
+          "off": 20,
+          "type": "f32",
+          "page": 0,
+          "pot": 5,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -15,
+            "hi": 15,
+            "unit": "dB"
+          },
+          "help": "How much the high shelf lifts or cuts. Remember the compressor is downstream and listening: a top-end boost here will make it work harder on the same material."
+        },
+        {
+          "id": "comp.thresh",
+          "name": "Thresh",
+          "off": 24,
+          "type": "f32",
+          "page": 1,
+          "pot": 0,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -40,
+            "hi": 0,
+            "unit": "dB"
+          },
+          "help": "The level above which the compressor starts working. On a bus you usually want it low enough that it is always doing a little, not high enough that it only catches the loudest bar."
+        },
+        {
+          "id": "comp.ratio",
+          "name": "Ratio",
+          "off": 28,
+          "type": "f32",
+          "page": 1,
+          "pot": 1,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 0.95
+          },
+          "help": "How hard the compressor pulls once it is over the threshold. The knob is scaled by compression amount rather than by the ratio number, so the gentle settings a glue compressor actually lives at get half the travel instead of the first sliver of it."
+        },
+        {
+          "id": "comp.attack",
+          "name": "Attack",
+          "off": 32,
+          "type": "f32",
+          "page": 1,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 0.1,
+            "hi": 100,
+            "unit": "ms"
+          },
+          "help": "How quickly the compressor clamps down. Fast catches transients and flattens the front of every hit; slow lets them through and compresses what follows, which is what keeps a mix punchy."
+        },
+        {
+          "id": "comp.release",
+          "name": "Release",
+          "off": 36,
+          "type": "f32",
+          "page": 1,
+          "pot": 3,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 10,
+            "hi": 2000,
+            "unit": "ms"
+          },
+          "help": "How quickly it lets go again. Set it against the tempo: releasing roughly in time with the track is what turns gain reduction into the pumping people mean by glue, and too fast will breathe."
+        },
+        {
+          "id": "comp.makeup",
+          "name": "Makeup",
+          "off": 40,
+          "type": "f32",
+          "page": 1,
+          "pot": 4,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 20,
+            "unit": "dB"
+          },
+          "help": "Gain added after compression, to put back what the gain reduction took. Each character also applies its own automatic makeup, so this is a trim on top of that rather than the whole job."
+        },
+        {
+          "id": "comp.mix",
+          "name": "Mix",
+          "off": 44,
+          "type": "f32",
+          "page": 1,
+          "pot": 5,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Blends the compressed signal back against the dry one. Turning it down is parallel compression: you keep the transients the compressor flattened and still get the density underneath."
+        },
+        {
+          "id": "tape.drive",
+          "name": "Drive",
+          "off": 48,
+          "type": "f32",
+          "page": 2,
+          "pot": 0,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": 0,
+            "hi": 24,
+            "unit": "dB"
+          },
+          "help": "How hard the tape stage is pushed. Program level is held across the whole range, so this trades peaks for harmonics rather than simply turning things up — it gets denser, not louder."
+        },
+        {
+          "id": "tape.mix",
+          "name": "Sat Mix",
+          "off": 52,
+          "type": "f32",
+          "page": 2,
+          "pot": 1,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Blends the saturated signal against the dry one, for when a machine's character is right but the amount of it is not."
+        },
+        {
+          "id": "tape.emphasis",
+          "name": "Emphasis",
+          "off": 56,
+          "type": "f32",
+          "page": 2,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Tilts the record/playback pair around the saturating stage. This is what makes the distortion frequency-dependent instead of uniform: turn it up and the highs saturate first, the way tape does, rather than the whole spectrum breaking up at once."
+        },
+        {
+          "id": "tape.asym",
+          "name": "Asym",
+          "off": 60,
+          "type": "f32",
+          "page": 2,
+          "pot": 3,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -0.3,
+            "hi": 0.3
+          },
+          "help": "Pushes the saturation curve off centre so the two halves of the waveform clip differently. That asymmetry is what produces even harmonics — the warm ones — where a symmetric curve gives only odd."
+        },
+        {
+          "id": "tape.bump",
+          "name": "Head Bump",
+          "off": 64,
+          "type": "f32",
+          "page": 2,
+          "pot": 4,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "The low resonance a tape machine gets from its head geometry. A little adds weight down low without the EQ having to reach for it; the selected machine sets where it sits."
+        },
+        {
+          "id": "p2.5",
+          "name": "P3 K6",
+          "off": 68,
+          "type": "f32",
+          "page": 2,
+          "pot": 5,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          }
+        },
+        {
+          "id": "out.ceiling",
+          "name": "Ceiling",
+          "off": 72,
+          "type": "f32",
+          "page": 3,
+          "pot": 0,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -6,
+            "hi": -0.1,
+            "unit": "dB"
+          },
+          "help": "The hard limit nothing gets past. Set this first — it is the only control here that makes a promise about the output, and the rest of the chain is easier to judge once the top is fixed."
+        },
+        {
+          "id": "out.lim_rel",
+          "name": "Lim Rel",
+          "off": 76,
+          "type": "f32",
+          "page": 3,
+          "pot": 1,
+          "def": 0.5,
+          "disp": {
+            "kind": "exp",
+            "lo": 10,
+            "hi": 500,
+            "unit": "ms"
+          },
+          "help": "How quickly the limiter recovers after catching a peak. Short is louder but will distort bass; long is cleaner but audibly ducks the material after a loud hit."
+        },
+        {
+          "id": "mod.a",
+          "name": "Mod A",
+          "off": 80,
+          "type": "f32",
+          "page": 3,
+          "pot": 2,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "The active mode's primary axis — how much, how fast, or how far apart, depending on the mode. It is painted in the mode's colour so you can see at a glance which one it is answering to."
+        },
+        {
+          "id": "mod.b",
+          "name": "Mod B",
+          "off": 84,
+          "type": "f32",
+          "page": 3,
+          "pot": 3,
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "The active mode's character — the shape of what Mod A is setting the amount of. Analysis is the exception: it generates nothing, so it has no character to shape and spends this on sensitivity instead."
+        },
+        {
+          "id": "mod.mode",
+          "name": "Mod Mode",
+          "off": 88,
+          "type": "f32",
+          "page": 3,
+          "pot": 4,
+          "def": 0.5,
+          "disp": {
+            "kind": "snap",
+            "labels": [
+              "Off",
+              "Analysis",
+              "Clocked",
+              "Multi LFO",
+              "Smooth Random",
+              "Euclid"
+            ]
+          },
+          "help": "What the six CV jacks do. Off releases them entirely; the other five turn the module into a modulation source for the rest of the rack. Changing mode re-routes the jacks, and they are driven to 0 V before the switches move, so nothing jumps."
+        },
+        {
+          "id": "out.trim",
+          "name": "Trim",
+          "off": 92,
+          "type": "f32",
+          "page": 3,
+          "pot": 5,
+          "def": 0.5,
+          "disp": {
+            "kind": "linear",
+            "lo": -12,
+            "hi": 12,
+            "unit": "dB"
+          },
+          "help": "Level going into the limiter — so this, not the ceiling, is how you decide how hard the limiter works. Push it up for loudness and more gain reduction; back it off to let the chain breathe."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "kind": "settings",
+      "hash": 3877935929,
+      "size": 4,
+      "off": 96,
+      "gestures": [
+        {
+          "page": 0,
+          "pot": 2,
+          "name": "Preset Slot"
+        },
+        {
+          "page": 0,
+          "pot": 3,
+          "name": "Save / Load"
+        }
+      ],
+      "fields": [
+        {
+          "id": "s0.0",
+          "name": "Brightness",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.2632,
+          "disp": {
+            "kind": "brightness",
+            "lo": 0.05,
+            "hi": 1
+          },
+          "help": "Global LED brightness control in safe ranges. Uses more power."
+        }
+      ]
+    },
+    {
+      "id": "buttons",
+      "kind": "buttons",
+      "hash": 3588540566,
+      "size": 7,
+      "off": 100,
+      "modal": [
+        {
+          "id": "mod.sec.cycle",
+          "name": "Secondary",
+          "index": 2,
+          "page": 3,
+          "gestures": [
+            {
+              "gesture": "tap",
+              "label": "Cycle the active mode's secondary"
+            }
+          ],
+          "help": "Cycles the secondary of whichever mode Mod Mode currently selects — the clock ratio, the LFO ratio set, the random rate range, the Euclidean step set, or Analysis polarity. It does nothing in Off, which has no secondary. Each mode remembers its own, so switching away and back returns to where you left it."
+        },
+        {
+          "id": "nav.page",
+          "name": "Page",
+          "index": 0,
+          "gestures": [
+            {
+              "gesture": "tap",
+              "label": "Next page"
+            }
+          ],
+          "help": "Cycles the four pages. The knobs do not jump when the page changes: a knob stays where the page left it until the physical pot passes back through that value. While the settings menu is open this steps through the settings pages instead."
+        }
+      ],
+      "fields": [
+        {
+          "id": "eq.bypass",
+          "name": "EQ",
+          "off": 0,
+          "page": 0,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Engaged",
+              "Bypassed"
+            ]
+          },
+          "btn": {
+            "index": 1,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Bypass / Engage the EQ"
+              }
+            ]
+          },
+          "help": "Takes the three bands out of circuit. Latency does not change with bypass, so a parallel path stays aligned either way."
+        },
+        {
+          "id": "eq.midq",
+          "name": "Mid Q",
+          "off": 1,
+          "page": 0,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Wide",
+              "Medium",
+              "Narrow"
+            ]
+          },
+          "anchor": "eq.mid.freq",
+          "btn": {
+            "index": 2,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Cycle Wide / Medium / Narrow"
+              }
+            ]
+          },
+          "help": "The mid band's width: 0.707, 1.5, then 4.0. Anchored to Mid Freq in the browser because it is the same band's second axis."
+        },
+        {
+          "id": "comp.bypass",
+          "name": "Compressor",
+          "off": 2,
+          "page": 1,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Engaged",
+              "Bypassed"
+            ]
+          },
+          "btn": {
+            "index": 1,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Bypass / Engage the compressor"
+              }
+            ]
+          },
+          "help": "Takes the compressor out of circuit without changing latency."
+        },
+        {
+          "id": "comp.char",
+          "name": "Character",
+          "off": 3,
+          "page": 1,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Precise",
+              "Adaptive",
+              "Glue"
+            ]
+          },
+          "btn": {
+            "index": 2,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Cycle Precise / Adaptive / Glue"
+              }
+            ]
+          },
+          "help": "Each character brings its own knee, sidechain high-pass and automatic makeup — one control over three linked decisions."
+        },
+        {
+          "id": "sat.bypass",
+          "name": "Tape",
+          "off": 4,
+          "page": 2,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Engaged",
+              "Bypassed"
+            ]
+          },
+          "btn": {
+            "index": 1,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Bypass / Engage the tape stage"
+              }
+            ]
+          },
+          "help": "Takes the emphasis pair and the saturating knee out of circuit."
+        },
+        {
+          "id": "sat.char",
+          "name": "Machine",
+          "off": 5,
+          "page": 2,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "30 ips",
+              "15 ips",
+              "Saturated"
+            ]
+          },
+          "btn": {
+            "index": 2,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Cycle 30 ips / 15 ips / Saturated"
+              }
+            ]
+          },
+          "help": "The same tape run progressively harder — speed and head bump move together, the way they do on a real machine."
+        },
+        {
+          "id": "lim.bypass",
+          "name": "Limiter",
+          "off": 6,
+          "page": 3,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Engaged",
+              "Bypassed"
+            ]
+          },
+          "btn": {
+            "index": 1,
+            "gestures": [
+              {
+                "gesture": "tap",
+                "label": "Bypass / Engage the limiter"
+              }
+            ]
+          },
+          "help": "Takes the lookahead limiter out of circuit. Trim and dither stay in either way."
+        }
+      ]
+    },
+    {
+      "id": "mod_sec",
+      "kind": "fields",
+      "hash": 1297306678,
+      "size": 5,
+      "off": 107,
+      "name": "Modulation Secondaries",
+      "fields": [
+        {
+          "id": "mod.sec.analysis",
+          "name": "Analysis Polarity",
+          "off": 0,
+          "page": 3,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Normal",
+              "Inverted"
+            ]
+          },
+          "help": "Inverted is the duck-on-loud patch: full volts at silence, falling to zero as the chain fills up. The outputs are unipolar, so there is no way to get this downstream without an inverter."
+        },
+        {
+          "id": "mod.sec.clocked",
+          "name": "Clock Ratio",
+          "off": 1,
+          "page": 3,
+          "type": "enum",
+          "zones": 5,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "1/4",
+              "1/2",
+              "1x",
+              "2x",
+              "4x"
+            ]
+          },
+          "help": "Multiplies the incoming clock. Free-runs at 1 Hz until a clock actually arrives, so the mode is never silently dead."
+        },
+        {
+          "id": "mod.sec.multilfo",
+          "name": "Ratio Set",
+          "off": 2,
+          "page": 3,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Golden",
+              "Prime",
+              "Narrow"
+            ]
+          },
+          "help": "How far apart the six LFOs run. Golden and Prime never reline; Narrow keeps them within a 1.75:1 spread, close enough to read as one gesture seen six ways."
+        },
+        {
+          "id": "mod.sec.random",
+          "name": "Rate Range",
+          "off": 3,
+          "page": 3,
+          "type": "enum",
+          "zones": 4,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Glacial",
+              "Slow",
+              "Medium",
+              "Quick"
+            ]
+          },
+          "help": "The base rate of the shared walk, from eight-second segments to something fast enough to be percussive."
+        },
+        {
+          "id": "mod.sec.euclid",
+          "name": "Step Set",
+          "off": 4,
+          "page": 3,
+          "type": "enum",
+          "zones": 5,
+          "def": 2,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Tight",
+              "Compact",
+              "Classic",
+              "Odd",
+              "Long"
+            ]
+          },
+          "help": "The five pattern lengths, ordered by how long the ensemble takes to reline — 840 clocks for Tight, 109395 for Long. No two sets share a first element, so a patch using a single output still hears the button move."
+        }
+      ]
+    }
+  ],
+  "jacks": [
+    {
+      "id": "j1",
+      "name": "Audio In L",
+      "short": "IN L",
+      "sig": "audio-in",
+      "help": "Left input to the chain."
+    },
+    {
+      "id": "j2",
+      "name": "Audio In R",
+      "short": "IN R",
+      "sig": "audio-in",
+      "help": "Right input to the chain. The two channels are processed stereo-linked throughout — one set of controls, one gain — so they cannot drift apart."
+    },
+    {
+      "id": "j3",
+      "name": "CV 1",
+      "short": "CV1",
+      "sig": "cv-bi",
+      "help": "Low-band envelope in Analysis. Clock input in Clocked and Euclid. An LFO or random voltage in the other modes.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j4",
+      "name": "CV 2",
+      "short": "CV2",
+      "sig": "cv-bi",
+      "help": "Mid-band envelope in Analysis. Reset input in Clocked, and a gate in Euclid. An LFO or random voltage otherwise.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j5",
+      "name": "CV 3",
+      "short": "CV3",
+      "sig": "cv-bi",
+      "help": "High-band envelope in Analysis, a gate in Euclid, and one of the shape or random outputs in the other modes.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j6",
+      "name": "CV 4",
+      "short": "CV4",
+      "sig": "cv-bi",
+      "help": "Broadband level in Analysis, a gate in Euclid, and one of the shape or random outputs otherwise.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j7",
+      "name": "CV 5",
+      "short": "CV5",
+      "sig": "cv-bi",
+      "help": "Compressor gain reduction in Analysis, a gate in Euclid, an output otherwise. This jack and CV 6 update four times faster than CV 1-4, which is why the stepped and gated signals are put here.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j8",
+      "name": "CV 6",
+      "short": "CV6",
+      "sig": "cv-bi",
+      "help": "Limiter gain reduction in Analysis, a gate in Euclid, an output otherwise. Fast, like CV 5.",
+      "see": [
+        "mod.mode"
+      ]
+    },
+    {
+      "id": "j9",
+      "name": "Audio Out L",
+      "short": "OUT L",
+      "sig": "audio-out",
+      "help": "Left output, after the limiter and dither."
+    },
+    {
+      "id": "j10",
+      "name": "Audio Out R",
+      "short": "OUT R",
+      "sig": "audio-out",
+      "help": "Right output, after the limiter and dither. Latency from input is a constant 75 samples and does not change with bypass, so a parallel path stays aligned."
+    }
+  ],
+  "manual": {
+    "preamble": "A mastering chain for the end of a bus: three-band EQ, a log-domain glue compressor, tape saturation, and a true-peak limiter, all stereo-linked so the two channels move together.\n\nBecause a chain like this has nothing worth CV-modulating, the six CV jacks do the opposite job — they leave the module as a six-channel modulation source, and one of its modes is the chain's own analysis of the program material.",
+    "sections": [
+      {
+        "id": "signal-path",
+        "title": "Signal path",
+        "body": "\nEverything is stereo-linked. There is one set of controls and one gain\ncomputed from both channels, so the two sides can never drift apart and the\nimage stays where you put it. The compressor sums the two channels' power the\nway a stereo-linked analogue compressor sums its detector currents, and the\nlimiter's true-peak detector reads whichever channel is louder, oversampled.\n\nThe stages run in a fixed order — EQ, then compressor, then tape, then the\noutput trim, then the limiter, then dither. That order is deliberate: you are\nshaping tone before you control dynamics, and controlling dynamics before you\nset the ceiling, so each stage sees something the previous one has already\nmade well-behaved.\n\nLatency is constant at 75 samples — the limiter's lookahead plus the tape\nstage's half-band filters. It does not change when you bypass a stage, so a\nparallel path stays phase-aligned no matter what you switch.\n"
+      },
+      {
+        "id": "controls",
+        "title": "Pages and buttons",
+        "body": "\nThe six knobs are shared by four pages, and **B1** cycles through them. Knobs\ndo not jump when you change page: a knob stays where the page left it until\nthe physical pot passes through that value, then picks it up. So you can\nswitch pages mid-set without a parameter lurching.\n\n**B2** bypasses the current page's stage. **B3** cycles the current page's\nmode — the mid band's width on the EQ page, the compressor's character, the\ntape machine, and on the output page the modulation mode's secondary control.\nThe button lights show you both: B2 dims when the stage is bypassed, and B3\nwears the colour of the mode it is on.\n\nHolding **B2 + B3** together for two seconds enters settings.\n"
+      },
+      {
+        "id": "modulation",
+        "title": "The CV modulation source",
+        "body": "\nA stereo-linked chain has one parameter set and nothing worth CV-modulating,\nso rather than leave the six CV jacks idle this firmware spends them the other\nway round: as a six-channel modulation source that drives the rest of your\nrack. **Mod Mode** on the output page chooses what they do, and the two knobs\nto its left are that mode's controls — the primary axis (how much, how fast,\nhow spread) and its character. A **B3** tap cycles the mode's discrete\nsecondary.\n\n| Mode | Jacks | What it is |\n|---|---|---|\n| Off | released | The jacks are disconnected. |\n| Analysis | six out | The chain listening to itself — band envelopes, broadband level, and both gain-reduction signals. |\n| Clocked | clock and reset in, four out | Four positions in the shape bank, locked to your clock. |\n| Multi LFO | six out | Six free-running LFOs at deliberately non-octave ratios, so they never line up. |\n| Smooth Random | six out | Wandering voltages, from one shared walk to six independent ones. |\n| Euclid | clock in, five gate out | Five co-prime Euclidean gate patterns. |\n\n**Analysis** is the one that belongs to this module rather than to any utility\nmodule: the mastering chain becomes its own modulation source, so a patch can\nfollow what the chain is actually doing to the program material.\n\nClocked and Multi LFO share a shape bank — six waveforms arranged in a ring\nthat crossfades between neighbours and wraps, so the shape knob has no seam\nand no dead end. Clocked spreads its outputs around that ring; collapse the\nspread to zero and all four jacks carry the same voltage, which is the\nmono-bus case. With nothing patched to its clock input it free-runs rather\nthan sitting still.\n\nBipolar modes swing ±4 V rather than ±5 V. Four of the six jacks are driven by\na DAC that bottoms out near −4.4 V, and a wider swing would clip on those four\nbut not the other two — so they are all held to the range every jack can\nactually reach. Envelopes and gates use the 0 to +5 V convention.\n"
+      },
+      {
+        "id": "gain-staging",
+        "title": "Gain staging",
+        "body": "\nSet the ceiling first — it is the only control here that makes a promise about\nthe output, and everything else is easier to judge once you know where the top\nis.\n\nThen work left to right. Fix tone with the EQ before you compress, because the\ncompressor is listening to whatever the EQ hands it and a boost you add later\nwill change how it triggers. Bring the compressor in until the gain reduction\nis doing steady, unhurried work rather than snatching at peaks. Use the tape\nstage for the last of the loudness: it holds program level across its whole\ndrive range, so drive trades peaks for harmonics rather than simply turning\nthings up, and that is usually what you want at the end of a chain.\n\nLeave the limiter something to do, but not much. If it is working hard on\nevery bar, the answer is upstream — less makeup, or a lower threshold with a\ngentler ratio — not a lower ceiling.\n\nBypass is per stage and latency-compensated, so A/B a single stage freely; the\ncomparison stays honest.\n"
+      }
+    ],
+    "presets": {
+      "help": "Preset slots store the complete state of the module — every page, every setting marked as preset material, and everything else the firmware manages. Slot 0 is the boot slot: it loads automatically at power-up. Presets are saved and named from the web programmer, or from the panel using the module's preset gestures. Slots written by a different firmware version are flagged in the programmer and can be migrated with **Back up all**."
+    }
+  }
+}
