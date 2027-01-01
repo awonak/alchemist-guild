@@ -4,3 +4,6 @@
 [submodule "firmwares/pixelscript/athanor"]
 	path = firmwares/pixelscript/athanor
 	url = https://github.com/pixelscript/athanor.git
+[submodule "firmwares/awonak/autophage"]
+	path = firmwares/awonak/autophage
+	url = https://github.com/awonak/autophage.git
