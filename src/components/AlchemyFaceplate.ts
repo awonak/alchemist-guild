@@ -167,7 +167,16 @@ class AlchemyFaceplateElement extends HTMLElement {
         this.renderState();
       }
     }) as EventListener);
+
+    // Sync page switches initiated from ControlSurfaceTables Knobs sub-tabs
+    document.addEventListener('guild:select-page', ((e: CustomEvent<{ pageIndex?: number }>) => {
+      if (typeof e.detail?.pageIndex === 'number') {
+        this.selectPage(e.detail.pageIndex, false);
+      }
+    }) as EventListener);
   }
+
+  private lastEmittedPageIndex = -1;
 
   private focusFieldById(fieldId: string) {
     const pages = this.getActivePages();
@@ -199,6 +208,15 @@ class AlchemyFaceplateElement extends HTMLElement {
   private renderState() {
     const page = this.getCurrentPage();
     const accent = page?.accentColor ?? this.surface.defaultAccentColor;
+
+    if (this.activePageIndex !== this.lastEmittedPageIndex) {
+      this.lastEmittedPageIndex = this.activePageIndex;
+      document.dispatchEvent(
+        new CustomEvent('guild:page-changed', {
+          detail: { pageIndex: this.activePageIndex },
+        }),
+      );
+    }
 
     // 1. Update page tabs
     const tabs = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-page-tab]'));
