@@ -84,7 +84,7 @@ const initialPot = initialPage?.pots.find((p) => p !== null) ?? null;
   {
     surface.isSettingsSurfaceFallback && (
       <p
-        class="mx-4 mt-2.5 rounded-md px-3 py-1.5 text-xs"
+        class="mx-4 mt-2 rounded-md px-3 py-1.5 text-xs"
         style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
       >
         Live performance knobs are stateless on this firmware (see README); showing HostLink Settings pages.
@@ -92,19 +92,11 @@ const initialPot = initialPage?.pots.find((p) => p !== null) ?? null;
     )
   }
 
-  <p
-    data-page-help
-    hidden={!initialPage?.help}
-    class="mx-4 mt-2.5 text-xs leading-relaxed"
-    style="color: var(--text-secondary);"
-    set:html={initialPage?.help ? renderInlineMarkdown(initialPage.help) : ''}
-  />
-
   <!-- 12HP KiCad-accurate SVG Panel -->
-  <div class="alchemy-hardware-well mx-4 my-3 flex items-center justify-center px-4 py-4">
+  <div class="alchemy-hardware-well mx-4 my-2.5 flex shrink-0 items-center justify-center px-4 py-3">
     <svg
       viewBox={`0 0 ${PANEL_MM.width} ${PANEL_MM.height}`}
-      class="w-full max-w-[212px] select-none drop-shadow-xl"
+      class="w-full max-w-[184px] select-none drop-shadow-xl"
       role="group"
       aria-label={`${surface.firmwareName} interactive 12HP Alchemy Lab V2 panel`}
     >
@@ -418,9 +410,9 @@ const initialPot = initialPage?.pots.find((p) => p !== null) ?? null;
     </svg>
   </div>
 
-  <!-- Active Control Inspector Card -->
+  <!-- Active Control Inspector Card (fixed height prevents panel jumping on hover) -->
   <div
-    class="guild-card-inset mx-4 mb-4 p-3.5"
+    class="guild-card-inset mx-4 mb-3.5 h-[144px] shrink-0 overflow-y-auto p-3"
     aria-live="polite"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-2">

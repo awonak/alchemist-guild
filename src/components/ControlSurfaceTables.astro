@@ -72,109 +72,165 @@ const defaultTabId = tabs[0]?.id ?? 'knobs';
         aria-labelledby="ctrl-tab-knobs"
         data-ctrl-panel="knobs"
         hidden={defaultTabId !== 'knobs' ? true : undefined}
+        class="p-5"
       >
-        <div class="divide-y" style="border-color: var(--border-subtle);">
-          {surface.pages.map((pg) => (
-            <div class="p-5">
-              <div class="mb-3 flex items-center justify-between gap-2">
-                <h3 class="flex items-center gap-2 text-sm font-semibold">
+        {
+          surface.pages.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Knob pages"
+              class="mb-4 flex flex-wrap items-center gap-1.5"
+              data-knob-page-tablist
+            >
+              {surface.pages.map((pg, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`knobs-page-tab-${idx}`}
+                  data-knob-page-tab={idx}
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  aria-controls={`knobs-page-panel-${idx}`}
+                  tabindex={idx === 0 ? 0 : -1}
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-medium transition-colors"
+                  style={
+                    idx === 0
+                      ? `background-color: var(--bg-elevated); border: 1px solid ${pg.accentColor}; color: var(--text-primary);`
+                      : 'background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-secondary);'
+                  }
+                  data-accent-color={pg.accentColor}
+                >
                   <span
-                    class="inline-block h-2.5 w-2.5 rounded-full"
+                    class="inline-block h-2 w-2 rounded-full"
                     style={`background-color: ${pg.accentColor};`}
                     aria-hidden="true"
                   />
                   <span>{pg.name}</span>
-                </h3>
-              </div>
+                </button>
+              ))}
+            </div>
+          )
+        }
 
-              <div
-                tabindex="0"
-                role="region"
-                aria-label={`${pg.name} knobs`}
-                class="guild-table-region rounded-lg border"
-                style="border-color: var(--border-subtle);"
-              >
-                <table class="guild-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Pot</th>
-                      <th scope="col">Parameter</th>
-                      <th scope="col">Range / Default</th>
-                      <th scope="col">Description</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pg.pots.map((pot, potIdx) => {
-                      const hwId = `P${potIdx + 1}`;
-                      if (!pot) {
-                        return (
-                          <tr>
-                            <th scope="row">{hwId}</th>
-                            <td data-col-label="Parameter" style="color: var(--text-muted);">
-                              —
-                            </td>
-                            <td data-col-label="Range" style="color: var(--text-muted);">
-                              —
-                            </td>
-                            <td data-col-label="Description" style="color: var(--text-muted);">
-                              Unassigned on this page
-                            </td>
-                          </tr>
-                        );
-                      }
-                      const seeTargets = pot.seeIds
-                        .map((id) => surface.seeTargets[id])
-                        .filter(Boolean);
+        {surface.pages.map((pg, idx) => (
+          <div
+            role="tabpanel"
+            id={`knobs-page-panel-${idx}`}
+            aria-labelledby={surface.pages.length > 1 ? `knobs-page-tab-${idx}` : undefined}
+            data-knob-page-panel={idx}
+            hidden={idx !== 0 ? true : undefined}
+          >
+            {
+              surface.pages.length === 1 && (
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="flex items-center gap-2 text-sm font-semibold">
+                    <span
+                      class="inline-block h-2.5 w-2.5 rounded-full"
+                      style={`background-color: ${pg.accentColor};`}
+                      aria-hidden="true"
+                    />
+                    <span>{pg.name}</span>
+                  </h3>
+                </div>
+              )
+            }
+
+            {
+              pg.help && (
+                <p
+                  class="mb-3 rounded-lg px-3.5 py-2.5 text-xs leading-relaxed"
+                  style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+                  set:html={renderInlineMarkdown(pg.help)}
+                />
+              )
+            }
+
+            <div
+              tabindex="0"
+              role="region"
+              aria-label={`${pg.name} knobs`}
+              class="guild-table-region rounded-lg border"
+              style="border-color: var(--border-subtle);"
+            >
+              <table class="guild-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Pot</th>
+                    <th scope="col">Parameter</th>
+                    <th scope="col">Range / Default</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pg.pots.map((pot, potIdx) => {
+                    const hwId = `P${potIdx + 1}`;
+                    if (!pot) {
                       return (
-                        <tr
-                          data-surface-row={`pot:${pot.fieldId}`}
-                          data-focus-page={pg.index}
-                          data-focus-pot={pot.potIndex}
-                          class="cursor-pointer transition-colors"
-                        >
-                          <th scope="row">{pot.hardwareId}</th>
-                          <td data-col-label="Parameter" class="font-medium">
-                            <span style={`color: ${pg.accentColor};`} class="font-mono font-semibold">
-                              {pot.label}
-                            </span>
+                        <tr>
+                          <th scope="row">{hwId}</th>
+                          <td data-col-label="Parameter" style="color: var(--text-muted);">
+                            —
                           </td>
-                          <td data-col-label="Range" class="font-mono text-xs" style="color: var(--text-secondary);">
-                            <div>{pot.rangeSummary}</div>
-                            <div style="color: var(--text-muted);">Def: {pot.defaultSummary}</div>
+                          <td data-col-label="Range" style="color: var(--text-muted);">
+                            —
                           </td>
-                          <td data-col-label="Description" class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-                            {pot.help ? (
-                              <span set:html={renderInlineMarkdown(pot.help)} />
-                            ) : (
-                              <span style="color: var(--text-muted);">—</span>
-                            )}
-                            {seeTargets.length > 0 && (
-                              <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                                <span class="font-mono text-[11px]" style="color: var(--text-muted);">
-                                  See:
-                                </span>
-                                {seeTargets.map((t) => (
-                                  <button
-                                    type="button"
-                                    data-table-see-id={t.id}
-                                    class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:underline cursor-pointer"
-                                    style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
-                                  >
-                                    {t.hardwareId ? `${t.hardwareId} · ${t.label}` : t.label}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
+                          <td data-col-label="Description" style="color: var(--text-muted);">
+                            Unassigned on this page
                           </td>
                         </tr>
                       );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                    }
+                    const seeTargets = pot.seeIds
+                      .map((id) => surface.seeTargets[id])
+                      .filter(Boolean);
+                    return (
+                      <tr
+                        data-surface-row={`pot:${pot.fieldId}`}
+                        data-focus-page={pg.index}
+                        data-focus-pot={pot.potIndex}
+                        class="cursor-pointer transition-colors"
+                      >
+                        <th scope="row">{pot.hardwareId}</th>
+                        <td data-col-label="Parameter" class="font-medium">
+                          <span style={`color: ${pg.accentColor};`} class="font-mono font-semibold">
+                            {pot.label}
+                          </span>
+                        </td>
+                        <td data-col-label="Range" class="font-mono text-xs" style="color: var(--text-secondary);">
+                          <div>{pot.rangeSummary}</div>
+                          <div style="color: var(--text-muted);">Def: {pot.defaultSummary}</div>
+                        </td>
+                        <td data-col-label="Description" class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                          {pot.help ? (
+                            <span set:html={renderInlineMarkdown(pot.help)} />
+                          ) : (
+                            <span style="color: var(--text-muted);">—</span>
+                          )}
+                          {seeTargets.length > 0 && (
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                              <span class="font-mono text-[11px]" style="color: var(--text-muted);">
+                                See:
+                              </span>
+                              {seeTargets.map((t) => (
+                                <button
+                                  type="button"
+                                  data-table-see-id={t.id}
+                                  class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:underline cursor-pointer"
+                                  style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                                >
+                                  {t.hardwareId ? `${t.hardwareId} · ${t.label}` : t.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     )
   }
@@ -481,6 +537,61 @@ const defaultTabId = tabs[0]?.id ?? 'knobs';
         if (targetId) activateTab(targetId, true);
       });
     });
+
+    const knobPageTabs = Array.from(
+      section.querySelectorAll<HTMLButtonElement>('[data-knob-page-tab]'),
+    );
+    const knobPagePanels = Array.from(
+      section.querySelectorAll<HTMLElement>('[data-knob-page-panel]'),
+    );
+
+    const activateKnobPage = (pageIdx: number, focusTab = false, notifyFaceplate = true) => {
+      if (knobPagePanels.length === 0) return;
+      const clamped = Math.max(0, Math.min(knobPagePanels.length - 1, pageIdx));
+      knobPageTabs.forEach((t) => {
+        const idx = Number(t.dataset.knobPageTab ?? 0);
+        const selected = idx === clamped;
+        const accent = t.dataset.accentColor || 'var(--accent-gold)';
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+        t.style.backgroundColor = selected ? 'var(--bg-elevated)' : 'var(--bg-inset)';
+        t.style.borderColor = selected ? accent : 'var(--border-subtle)';
+        t.style.color = selected ? 'var(--text-primary)' : 'var(--text-secondary)';
+        if (selected && focusTab) t.focus();
+      });
+      knobPagePanels.forEach((p) => {
+        p.hidden = Number(p.dataset.knobPagePanel ?? 0) !== clamped;
+      });
+      if (notifyFaceplate) {
+        document.dispatchEvent(
+          new CustomEvent('guild:select-page', { detail: { pageIndex: clamped } }),
+        );
+      }
+    };
+
+    knobPageTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activateKnobPage(Number(tab.dataset.knobPageTab ?? 0), false, true);
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const idx = knobPageTabs.indexOf(tab);
+        let next = idx;
+        if (e.key === 'ArrowRight') next = (idx + 1) % knobPageTabs.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + knobPageTabs.length) % knobPageTabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = knobPageTabs.length - 1;
+        activateKnobPage(next, true, true);
+      });
+    });
+
+    // Keep Knobs page sub-tabs in sync when the user switches pages on the 12HP faceplate
+    document.addEventListener('guild:page-changed', ((e: CustomEvent<{ pageIndex?: number }>) => {
+      if (typeof e.detail?.pageIndex === 'number') {
+        activateKnobPage(e.detail.pageIndex, false, false);
+      }
+    }) as EventListener);
 
     // Clicking a row or "See also" chip syncs the interactive faceplate
     section.addEventListener('click', (e) => {
