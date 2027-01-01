@@ -181,13 +181,17 @@ function parseHelloBody(body: Uint8Array): HostLinkHelloInfo | null {
   return { moduleId, moduleName, fwVersion };
 }
 
+export const ALCHEMY_SERIAL_VID = 0x0483; // STMicroelectronics (libDaisy USB CDC)
+export const ALCHEMY_SERIAL_PID = 0x5740; // Virtual COM Port
+
 export function isWebSerialSupported(): boolean {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
 }
 
 interface MinimalSerialPort {
-  open(options: { baudRate: number }): Promise<void>;
+  open(options: { baudRate: number; bufferSize?: number }): Promise<void>;
   close(): Promise<void>;
+  getInfo?(): { usbVendorId?: number; usbProductId?: number };
   readable: ReadableStream<Uint8Array> | null;
   writable: WritableStream<Uint8Array> | null;
 }
@@ -238,8 +242,9 @@ async function readFrameWithTimeout(
 }
 
 /**
- * Connect to a running Alchemy Lab over WebSerial, probe identity via `HELLO`,
- * and command it to reboot directly into the USB DFU bootloader (`REBOOT` mode `1`).
+ * Connect to a running Alchemy Lab over WebSerial (filtered to `0483:5740` STM32 CDC),
+ * probe identity via `HELLO`, and command it to reboot directly into the USB DFU
+ * bootloader (`REBOOT` mode `1`).
  */
 export async function rebootModuleToDfu(
   onStatus?: (message: string) => void,
@@ -248,10 +253,43 @@ export async function rebootModuleToDfu(
     throw new Error('WebSerial is not supported in this browser. Use Chrome, Edge, or hold B3 at boot.');
   }
 
-  const serial = (navigator as unknown as { serial: { requestPort: () => Promise<MinimalSerialPort> } }).serial;
-  onStatus?.('Select your Alchemy Lab USB serial port…');
-  const port = await serial.requestPort();
-  await port.open({ baudRate: 115200 });
+  const serial = (
+    navigator as unknown as {
+      serial: {
+        getPorts?: () => Promise<MinimalSerialPort[]>;
+        requestPort: (opts?: {
+          filters?: Array<{ usbVendorId: number; usbProductId?: number }>;
+        }) => Promise<MinimalSerialPort>;
+      };
+    }
+  ).serial;
+
+  // Reuse an already-permitted Alchemy Lab serial port if exactly one is connected;
+  // otherwise open the chooser filtered strictly to Alchemy Lab / STM32 CDC (0483:5740).
+  let port: MinimalSerialPort | null = null;
+  if (typeof serial.getPorts === 'function') {
+    try {
+      const granted = await serial.getPorts();
+      const matching = granted.filter((p) => {
+        const info = p.getInfo?.();
+        return info?.usbVendorId === ALCHEMY_SERIAL_VID && info?.usbProductId === ALCHEMY_SERIAL_PID;
+      });
+      if (matching.length === 1) {
+        port = matching[0];
+      }
+    } catch {
+      // Fall through to explicit user chooser
+    }
+  }
+
+  if (!port) {
+    onStatus?.('Select your Alchemy Lab USB serial port…');
+    port = await serial.requestPort({
+      filters: [{ usbVendorId: ALCHEMY_SERIAL_VID, usbProductId: ALCHEMY_SERIAL_PID }],
+    });
+  }
+
+  await port.open({ baudRate: 115200, bufferSize: 65536 });
 
   const rxBuffer: number[] = [];
   const reader = port.readable?.getReader() ?? null;
@@ -264,12 +302,15 @@ export async function rebootModuleToDfu(
       throw new Error('Serial port streams are unavailable.');
     }
 
-    // 1. Optional HELLO handshake to confirm running HostLink device
+    // 1. Optional HELLO handshake (with 1 timeout retry per hostlink-protocol.md §7)
     onStatus?.('Probing running firmware via HostLink…');
-    await writer.write(encodeHostLinkFrame(HOSTLINK_CMD.hello, 1));
-    const helloResp = await readFrameWithTimeout(reader, rxBuffer, 1, 1200);
-    if (helloResp && helloResp.type === (HOSTLINK_CMD.hello | HOSTLINK_RESP_FLAG)) {
-      moduleInfo = parseHelloBody(helloResp.body);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await writer.write(encodeHostLinkFrame(HOSTLINK_CMD.hello, attempt));
+      const helloResp = await readFrameWithTimeout(reader, rxBuffer, attempt, 1500);
+      if (helloResp && helloResp.type === (HOSTLINK_CMD.hello | HOSTLINK_RESP_FLAG)) {
+        moduleInfo = parseHelloBody(helloResp.body);
+        break;
+      }
     }
 
     // 2. Send REBOOT (mode = 1 -> DFU bootloader)
@@ -279,11 +320,11 @@ export async function rebootModuleToDfu(
     onStatus?.(`Rebooting ${label} into DFU bootloader…`);
 
     await writer.write(
-      encodeHostLinkFrame(HOSTLINK_CMD.reboot, 2, Uint8Array.of(HOSTLINK_REBOOT_MODE.bootloader)),
+      encodeHostLinkFrame(HOSTLINK_CMD.reboot, 3, Uint8Array.of(HOSTLINK_REBOOT_MODE.bootloader)),
     );
 
     try {
-      const rebootResp = await readFrameWithTimeout(reader, rxBuffer, 2, 1200);
+      const rebootResp = await readFrameWithTimeout(reader, rxBuffer, 3, 1500);
       if (
         rebootResp &&
         rebootResp.type === HOSTLINK_ERR_TYPE

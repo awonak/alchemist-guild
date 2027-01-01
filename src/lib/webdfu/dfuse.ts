@@ -70,8 +70,9 @@ export interface FlashProgress {
 }
 
 /**
- * Parse an ST DfuSe interface alternate name string such as:
- * `@External Flash   /0x90000000/2048*04Kg` or `@Internal Flash  /0x08000000/01*128Kg`
+ * Parse an ST DfuSe interface alternate name string, including multi-region descriptors such as
+ * Alchemy Lab V2's `@Flash /0x90000000/64*4Kg/0x90040000/60*64Kg/0x90400000/60*64Kg`
+ * or STM32 ROM DFU's `@Internal Flash  /0x08000000/01*128Kg`.
  */
 export function parseDfuseMemoryMap(interfaceName: string | null | undefined): DfuseMemoryMap | null {
   if (!interfaceName || !interfaceName.startsWith('@')) return null;
@@ -79,33 +80,35 @@ export function parseDfuseMemoryMap(interfaceName: string | null | undefined): D
   if (parts.length < 3) return null;
 
   const name = parts[0].slice(1).trim();
-  let addr = Number.parseInt(parts[1].trim(), 16);
-  if (!Number.isFinite(addr)) return null;
-
   const segments: DfuseMemorySegment[] = [];
-  const sectorTokens = parts[2].split(',');
 
-  for (const token of sectorTokens) {
-    const match = token.trim().match(/^(\d+)\*(\d+)([ BKMbkm])([a-gA-G])$/);
-    if (!match) continue;
-    const count = Number.parseInt(match[1], 10);
-    const rawSize = Number.parseInt(match[2], 10);
-    const multChar = match[3].toUpperCase();
-    const typeChar = match[4].toLowerCase().charCodeAt(0);
+  for (let idx = 1; idx + 1 < parts.length; idx += 2) {
+    let addr = Number.parseInt(parts[idx].trim(), 16);
+    if (!Number.isFinite(addr)) continue;
 
-    const mult = multChar === 'M' ? 1024 * 1024 : multChar === 'K' ? 1024 : 1;
-    const sectorSize = rawSize * mult;
-    const totalLen = count * sectorSize;
+    const sectorTokens = parts[idx + 1].split(',');
+    for (const token of sectorTokens) {
+      const match = token.trim().match(/^(\d+)\*(\d+)([ BKMbkm])([a-gA-G])$/);
+      if (!match) continue;
+      const count = Number.parseInt(match[1], 10);
+      const rawSize = Number.parseInt(match[2], 10);
+      const multChar = match[3].toUpperCase();
+      const perms = match[4].toLowerCase().charCodeAt(0) - 96; // 'a' (1) .. 'g' (7)
 
-    segments.push({
-      start: addr,
-      end: addr + totalLen,
-      sectorSize,
-      readable: (typeChar & 1) !== 0,
-      erasable: (typeChar & 2) !== 0,
-      writable: (typeChar & 4) !== 0,
-    });
-    addr += totalLen;
+      const mult = multChar === 'M' ? 1024 * 1024 : multChar === 'K' ? 1024 : 1;
+      const sectorSize = rawSize * mult;
+      const totalLen = count * sectorSize;
+
+      segments.push({
+        start: addr >>> 0,
+        end: (addr + totalLen) >>> 0,
+        sectorSize,
+        readable: (perms & 1) !== 0,
+        erasable: (perms & 2) !== 0,
+        writable: (perms & 4) !== 0,
+      });
+      addr += totalLen;
+    }
   }
 
   return segments.length > 0 ? { name, segments } : null;
@@ -113,18 +116,20 @@ export function parseDfuseMemoryMap(interfaceName: string | null | undefined): D
 
 /**
  * Compute ordered unique page base addresses to erase for `[startAddress, startAddress + byteLength)`.
+ * Only sectors overlapped by the firmware binary are included (never touches `< 0x90040000` presets).
  */
 export function computeErasePages(
   memoryMap: DfuseMemoryMap | null,
   startAddress: number,
   byteLength: number,
 ): number[] {
+  if (byteLength <= 0) return [];
   const endAddress = startAddress + byteLength;
   const pages: number[] = [];
 
   if (!memoryMap || memoryMap.segments.length === 0) {
-    // Fallback for Daisy QSPI subsector erase (4 KiB pages)
-    const fallbackSector = 4096;
+    // Fallback for Alchemy Lab V2 bootloader QSPI erase (64 KiB sectors in shared/dfu.cpp)
+    const fallbackSector = 65536;
     const firstPage = Math.floor(startAddress / fallbackSector) * fallbackSector;
     for (let addr = firstPage; addr < endAddress; addr += fallbackSector) {
       pages.push(addr >>> 0);
@@ -185,6 +190,8 @@ interface WebUsbConfiguration {
 }
 
 interface WebUsbDevice {
+  vendorId?: number;
+  productId?: number;
   productName?: string | null;
   configuration: WebUsbConfiguration | null;
   configurations: WebUsbConfiguration[];
@@ -220,10 +227,45 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function readUsbStringDescriptor(
+  device: WebUsbDevice,
+  stringIndex: number,
+): Promise<string | null> {
+  if (!stringIndex) return null;
+  try {
+    const res = await device.controlTransferIn(
+      {
+        requestType: 'standard',
+        recipient: 'device',
+        request: 0x06, // GET_DESCRIPTOR
+        value: (0x03 << 8) | (stringIndex & 0xff), // STRING
+        index: 0x0409, // English (US)
+      },
+      255,
+    );
+    if (res.status !== 'ok' || !res.data || res.data.byteLength < 2) return null;
+    const len = Math.min(res.data.getUint8(0), res.data.byteLength);
+    if (len < 2 || res.data.getUint8(1) !== 0x03) return null;
+    let out = '';
+    for (let i = 2; i + 1 < len; i += 2) {
+      out += String.fromCharCode(res.data.getUint16(i, true));
+    }
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Read USB configuration descriptor bytes to discover the DFU functional descriptor's `wTransferSize`.
+ * Read USB configuration descriptor bytes to discover the DFU functional descriptor's
+ * `wTransferSize` and interface alternate string descriptor indices (`iInterface`).
  */
-async function readDfuTransferSize(device: WebUsbDevice, configIndex = 0): Promise<number> {
+async function readDfuConfigMetadata(
+  device: WebUsbDevice,
+  configIndex = 0,
+): Promise<{ transferSize: number; interfaceStringIndices: Map<string, number> }> {
+  const interfaceStringIndices = new Map<string, number>();
+  let transferSize = 1024;
   try {
     const header = await device.controlTransferIn(
       {
@@ -236,7 +278,7 @@ async function readDfuTransferSize(device: WebUsbDevice, configIndex = 0): Promi
       4,
     );
     if (header.status !== 'ok' || !header.data || header.data.byteLength < 4) {
-      return 1024;
+      return { transferSize, interfaceStringIndices };
     }
     const totalLength = header.data.getUint16(2, true);
     const full = await device.controlTransferIn(
@@ -249,7 +291,9 @@ async function readDfuTransferSize(device: WebUsbDevice, configIndex = 0): Promi
       },
       totalLength,
     );
-    if (full.status !== 'ok' || !full.data) return 1024;
+    if (full.status !== 'ok' || !full.data) {
+      return { transferSize, interfaceStringIndices };
+    }
 
     const view = full.data;
     let offset = 0;
@@ -257,11 +301,20 @@ async function readDfuTransferSize(device: WebUsbDevice, configIndex = 0): Promi
       const bLength = view.getUint8(offset);
       const bDescriptorType = view.getUint8(offset + 1);
       if (bLength === 0) break;
+      // 0x04 = Interface Descriptor (bInterfaceNumber @ +2, bAlternateSetting @ +3, iInterface @ +8)
+      if (bDescriptorType === 0x04 && offset + 9 <= view.byteLength) {
+        const ifaceNum = view.getUint8(offset + 2);
+        const altSetting = view.getUint8(offset + 3);
+        const iInterface = view.getUint8(offset + 8);
+        if (iInterface > 0) {
+          interfaceStringIndices.set(`${ifaceNum}:${altSetting}`, iInterface);
+        }
+      }
       // 0x21 = DFU Functional Descriptor (9 bytes; wTransferSize at offset + 5)
       if (bDescriptorType === 0x21 && offset + 7 <= view.byteLength) {
         const size = view.getUint16(offset + 5, true);
         if (size >= 64 && size <= 4096) {
-          return size;
+          transferSize = size;
         }
       }
       offset += bLength;
@@ -269,7 +322,7 @@ async function readDfuTransferSize(device: WebUsbDevice, configIndex = 0): Promi
   } catch {
     // Fall back to safe 1024-byte transfer size
   }
-  return 1024;
+  return { transferSize, interfaceStringIndices };
 }
 
 async function getDfuStatus(device: WebUsbDevice, interfaceNumber: number) {
@@ -376,8 +429,9 @@ async function sendDfuseAddressCommand(
 
 /**
  * Download same-origin firmware `.bin`, verify its SHA-256 via Web Crypto, connect to an
- * Alchemy Lab V2 in DFU mode (`0483:df11`), erase overlapping QSPI pages at `0x90040000`,
- * flash the image, and trigger manifestation reboot.
+ * Alchemy Lab V2 in DFU mode (`0483:df11`), prepare only the overlapping firmware sectors
+ * at `0x90040000` (preserving QSPI presets at `0x90000000`), write the image, and trigger
+ * manifestation reboot.
  */
 export async function flashAlchemyFirmware(options: {
   binUrl: string;
@@ -394,24 +448,44 @@ export async function flashAlchemyFirmware(options: {
   const targetAddress = options.flashAddress ?? ALCHEMY_QSPI_FLASH_ADDRESS;
   const report = (p: FlashProgress) => options.onProgress?.(p);
 
-  // 1. Prompt user for USB DFU device FIRST while inside the click user-gesture activation window!
-  report({
-    phase: 'connecting',
-    percent: 2,
-    message: 'Select "Alchemy Lab" (or DFU in FS Mode) in the USB chooser…',
-  });
-
   const usb = (
     navigator as unknown as {
       usb: {
-        requestDevice: (opts: { filters: Array<{ vendorId: number; productId: number }> }) => Promise<WebUsbDevice>;
+        getDevices?: () => Promise<WebUsbDevice[]>;
+        requestDevice: (opts: {
+          filters: Array<{ vendorId: number; productId: number }>;
+        }) => Promise<WebUsbDevice>;
       };
     }
   ).usb;
 
-  const device = await usb.requestDevice({
-    filters: [{ vendorId: STM32_DFU_VID, productId: STM32_DFU_PID }],
-  });
+  // 1. Reuse an already-permitted Alchemy Lab DFU device if exactly one is connected;
+  // otherwise prompt via WebUSB chooser while inside the click user-gesture window.
+  let device: WebUsbDevice | null = null;
+  if (typeof usb.getDevices === 'function') {
+    try {
+      const granted = await usb.getDevices();
+      const matching = granted.filter(
+        (d) => d.vendorId === STM32_DFU_VID && d.productId === STM32_DFU_PID,
+      );
+      if (matching.length === 1) {
+        device = matching[0];
+      }
+    } catch {
+      // Fall through to explicit user chooser
+    }
+  }
+
+  if (!device) {
+    report({
+      phase: 'connecting',
+      percent: 2,
+      message: 'Select "Alchemy Lab" (or DFU in FS Mode) in the USB chooser…',
+    });
+    device = await usb.requestDevice({
+      filters: [{ vendorId: STM32_DFU_VID, productId: STM32_DFU_PID }],
+    });
+  }
 
   // 2. Fetch same-origin `.bin` and verify SHA-256 in browser before touching QSPI flash
   report({
@@ -452,20 +526,31 @@ export async function flashAlchemyFirmware(options: {
       await device.selectConfiguration(config.configurationValue);
     }
 
+    const { transferSize, interfaceStringIndices } = await readDfuConfigMetadata(device, 0);
+
     // Locate DFU mode interface + alternate covering `targetAddress` (0x90040000)
     const candidates: Array<{
       interfaceNumber: number;
       alternateSetting: number;
+      interfaceName: string | null;
       memoryMap: DfuseMemoryMap | null;
     }> = [];
 
     for (const iface of config.interfaces) {
       for (const alt of iface.alternates) {
         if (alt.interfaceClass === 0xfe && alt.interfaceSubclass === 0x01 && alt.interfaceProtocol === 0x02) {
+          let ifaceName = alt.interfaceName ?? null;
+          if (!ifaceName) {
+            const strIdx = interfaceStringIndices.get(`${iface.interfaceNumber}:${alt.alternateSetting}`);
+            if (strIdx) {
+              ifaceName = await readUsbStringDescriptor(device, strIdx);
+            }
+          }
           candidates.push({
             interfaceNumber: iface.interfaceNumber,
             alternateSetting: alt.alternateSetting,
-            memoryMap: parseDfuseMemoryMap(alt.interfaceName),
+            interfaceName: ifaceName,
+            memoryMap: parseDfuseMemoryMap(ifaceName),
           });
         }
       }
@@ -477,8 +562,8 @@ export async function flashAlchemyFirmware(options: {
       );
     }
 
-    // Safety guard: if multiple alternates exist (e.g. STM32 ROM DFU exposes Internal Flash 0x08000000 + Option Bytes, NOT QSPI 0x90040000!),
-    // prefer the alternate whose memory map covers `0x90040000`, and reject ROM DFU internal-flash-only targets!
+    // Safety guard: prefer the alternate whose memory map covers `0x90040000`, and reject
+    // STM32 ROM DFU internal-flash-only targets (`0x08000000`) so users cannot overwrite the bootloader.
     const matchingTarget = candidates.find((c) =>
       c.memoryMap?.segments.some((s) => targetAddress >= s.start && targetAddress < s.end),
     );
@@ -494,8 +579,6 @@ export async function flashAlchemyFirmware(options: {
     claimedInterface = chosen.interfaceNumber;
     await device.selectAlternateInterface(chosen.interfaceNumber, chosen.alternateSetting);
 
-    const transferSize = await readDfuTransferSize(device, 0);
-
     // Ensure clean `dfuIDLE` state
     let initStatus = await getDfuStatus(device, chosen.interfaceNumber);
     if (initStatus.state === DFU_STATE.dfuERROR) {
@@ -510,7 +593,8 @@ export async function flashAlchemyFirmware(options: {
       throw new Error(`Unable to bring DFU interface into dfuIDLE state (state=${initStatus.state}).`);
     }
 
-    // 3. Erase overlapping QSPI pages
+    // 3. Prepare only the QSPI sectors overlapped by the firmware image at `0x90040000`
+    // (never touches `< 0x90040000` preset storage or trailing sectors past the binary).
     const erasePages = computeErasePages(
       chosen.memoryMap,
       targetAddress,
@@ -522,7 +606,7 @@ export async function flashAlchemyFirmware(options: {
       report({
         phase: 'erasing',
         percent: pct,
-        message: `Erasing QSPI sector ${i + 1} of ${erasePages.length}…`,
+        message: `Preparing firmware slot (sector ${i + 1} of ${erasePages.length}; presets preserved)…`,
       });
       await sendDfuseAddressCommand(
         device,
@@ -532,27 +616,24 @@ export async function flashAlchemyFirmware(options: {
       );
     }
 
-    // 4. Set base write pointer to `0x90040000` and stream `transferSize` blocks starting at wValue = 2
-    await sendDfuseAddressCommand(
-      device,
-      chosen.interfaceNumber,
-      DFUSE_CMD.SET_ADDRESS,
-      targetAddress,
-    );
-
+    // 4. Write `transferSize` blocks via per-block `SET_ADDRESS` + `wValue = 2` (matches ST DfuSe & HM programmer)
     const fwBytes = new Uint8Array(firmwareBuffer);
     const totalBytes = fwBytes.byteLength;
     let offset = 0;
-    let transaction = 2;
 
     while (offset < totalBytes) {
       const end = Math.min(totalBytes, offset + transferSize);
       const chunk = fwBytes.subarray(offset, end);
-      await dfuDownloadBlock(device, chosen.interfaceNumber, transaction, chunk);
+      await sendDfuseAddressCommand(
+        device,
+        chosen.interfaceNumber,
+        DFUSE_CMD.SET_ADDRESS,
+        (targetAddress + offset) >>> 0,
+      );
+      await dfuDownloadBlock(device, chosen.interfaceNumber, 2, chunk);
       await pollUntilState(device, chosen.interfaceNumber, DFU_STATE.dfuDNLOAD_IDLE);
 
       offset = end;
-      transaction++;
       const pct = 40 + Math.round((offset / totalBytes) * 55);
       report({
         phase: 'flashing',

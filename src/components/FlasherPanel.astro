@@ -1,6 +1,6 @@
 ---
-import { formatBytes, withBase } from '../lib/catalog';
-import type { CatalogFirmware } from '../lib/catalog';
+import { formatBytes, withBase } from "../lib/catalog";
+import type { CatalogFirmware } from "../lib/catalog";
 
 interface Props {
   firmware: CatalogFirmware;
@@ -24,7 +24,10 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
     style="border-color: var(--border-subtle); background-color: color-mix(in srgb, var(--accent-gold-soft) 45%, var(--bg-surface));"
   >
     <div>
-      <h2 class="text-base font-semibold tracking-tight" style="color: var(--text-primary);">
+      <h2
+        class="text-base font-semibold tracking-tight"
+        style="color: var(--text-primary);"
+      >
         Flash to Alchemy Lab V2
       </h2>
       <p class="text-xs" style="color: var(--text-secondary);">
@@ -48,9 +51,12 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
       class="rounded-lg p-3.5 text-xs leading-relaxed"
       style="background-color: var(--bg-inset); border: 1px solid var(--border-strong); color: var(--text-secondary);"
     >
-      <strong style="color: var(--text-primary);">Browser USB flashing unavailable:</strong> Direct
-      WebUSB DFU requires a desktop Chromium browser (Chrome, Edge, Brave, or Opera). You can still
-      download the verified <code>.bin</code> below and flash with <code>dfu-util</code>, or open the{' '}
+      <strong style="color: var(--text-primary);">
+        Browser USB flashing unavailable:
+      </strong>{" "}
+      Direct WebUSB DFU requires a desktop Chromium browser (Chrome, Edge,
+      Brave, or Opera). You can still download the verified <code>.bin</code>{" "}
+      below and flash with <code>dfu-util</code>, or open the{" "}
       <a
         href={firmware.webProgrammerUrl}
         target="_blank"
@@ -65,7 +71,10 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
 
     <!-- Step 1: Enter DFU -->
     <div>
-      <div class="mb-1.5 text-xs font-semibold" style="color: var(--text-primary);">
+      <div
+        class="mb-1.5 text-xs font-semibold"
+        style="color: var(--text-primary);"
+      >
         Step 1: Enter DFU Bootloader Mode
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
@@ -94,16 +103,17 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
           <span>Reboot to DFU (HostLink)</span>
         </button>
         <span class="text-xs" style="color: var(--text-secondary);">
-          or hold <strong class="font-mono">B3</strong> during the ~2 s boot comet until all rings breathe
+          or hold <strong class="font-mono">B3</strong> during the ~2 s boot
+          comet until all rings breathe
         </span>
       </div>
     </div>
 
-    <!-- Step 2: Flash QSPI 0x90040000 -->
+    <!-- Step 2: Flash Firmware -->
     <div>
       <div class="mb-1.5 flex items-baseline justify-between gap-2">
         <span class="text-xs font-semibold" style="color: var(--text-primary);">
-          Step 2: Flash QSPI <code class="inline-code">0x90040000</code>
+          Step 2: Flash Firmware
         </span>
         <span class="font-mono text-[11px]" style="color: var(--text-muted);">
           {formatBytes(firmware.binary.sizeBytes)}
@@ -144,6 +154,9 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
           SHA-256 verified: {firmware.binary.sha256.slice(0, 12)}…
         </button>
       </div>
+      <p class="mt-2 text-[11px]" style="color: var(--text-muted);">
+        Writes only the firmware slot; saved presets are preserved.
+      </p>
     </div>
 
     <!-- Live Progress / Status Box -->
@@ -169,8 +182,7 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
           data-flash-progress-fill
           class="h-full rounded-full transition-all duration-150"
           style="width: 0%; background-color: var(--accent-gold-fill);"
-        >
-        </div>
+        ></div>
       </div>
     </div>
 
@@ -213,7 +225,7 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
           class="hover:underline"
           style="color: var(--text-secondary);"
         >
-          HM Web Programmer ↗
+          Hermetic Modular Web Programmer
         </a>
       </div>
     </div>
@@ -229,7 +241,10 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
         class="mt-2 flex items-center justify-between gap-2 rounded-md p-2.5 font-mono text-[11px]"
         style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle);"
       >
-        <code class="overflow-x-auto whitespace-nowrap" style="color: var(--text-primary);">
+        <code
+          class="overflow-x-auto whitespace-nowrap"
+          style="color: var(--text-primary);"
+        >
           {cliCmd}
         </code>
         <button
@@ -245,5 +260,5 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
 </guild-flasher-panel>
 
 <script>
-  import './FlasherPanel';
+  import "./FlasherPanel";
 </script>
