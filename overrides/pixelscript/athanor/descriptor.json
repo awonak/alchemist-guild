@@ -1,0 +1,457 @@
+{
+  "dv": 1,
+  "module": {
+    "id": "athanor",
+    "name": "Athanor",
+    "fw": "0.8.0",
+    "git": "3bc339c",
+    "sdk": "0.13.0",
+    "board": "v2",
+    "demoVideo": "https://youtu.be/d_wFeHLoKvI"
+  },
+  "schemaHash": 76197426,
+  "size": 88,
+  "components": [
+    {
+      "id": "settings",
+      "kind": "settings",
+      "hash": 903874712,
+      "size": 60,
+      "off": 0,
+      "pageNames": [
+        "Setup",
+        "Delay",
+        "More",
+        "CV depth"
+      ],
+      "gestures": [
+        {
+          "page": 0,
+          "pot": 2,
+          "name": "Preset Slot"
+        },
+        {
+          "page": 0,
+          "pot": 3,
+          "name": "Save / Load"
+        }
+      ],
+      "fields": [
+        {
+          "id": "s0.0",
+          "name": "Brightness",
+          "off": 0,
+          "page": 0,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.2632,
+          "disp": {
+            "kind": "brightness",
+            "lo": 0.05,
+            "hi": 1
+          },
+          "help": "Global LED brightness control in safe ranges. Uses more power."
+        },
+        {
+          "id": "tuner.mode",
+          "name": "Tuner mode",
+          "off": 4,
+          "page": 0,
+          "pot": 1,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "C octaves",
+              "Chromatic",
+              "Guitar"
+            ]
+          }
+        },
+        {
+          "id": "in.mono",
+          "name": "Mono input",
+          "off": 5,
+          "page": 0,
+          "pot": 4,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Off",
+              "On"
+            ]
+          },
+          "help": "On: J1 feeds both channels, for a mono source."
+        },
+        {
+          "id": "out.kill_dry",
+          "name": "Kill dry",
+          "off": 6,
+          "page": 0,
+          "pot": 5,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Off",
+              "On"
+            ]
+          },
+          "help": "On: the untouched input is removed; effects and tails still come out (for a send / return)."
+        },
+        {
+          "id": "space.delay_reverb",
+          "name": "Delay > reverb",
+          "off": 7,
+          "page": 1,
+          "pot": 0,
+          "type": "f32",
+          "def": 1,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "How much of the delay also goes into the reverb. Fully down is a clean delay."
+        },
+        {
+          "id": "space.delay_tone",
+          "name": "Delay tone",
+          "off": 11,
+          "page": 1,
+          "pot": 1,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "The repeats: dark (each one murkier) to bright. Noon is the original."
+        },
+        {
+          "id": "space.delay_stereo",
+          "name": "Delay stereo",
+          "off": 15,
+          "page": 1,
+          "pot": 2,
+          "type": "enum",
+          "zones": 3,
+          "def": 1,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Independent",
+              "Cross-feed",
+              "Ping-pong"
+            ]
+          },
+          "help": "Independent channels, a little cross-feed (original), or ping-pong."
+        },
+        {
+          "id": "space.free_time",
+          "name": "Free time",
+          "off": 16,
+          "page": 1,
+          "pot": 3,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Delay time with no clock: 50 ms to 2.5 s. Noon is 375 ms."
+        },
+        {
+          "id": "clock.ppqn",
+          "name": "Clock in",
+          "off": 20,
+          "page": 1,
+          "pot": 4,
+          "type": "enum",
+          "zones": 5,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Auto (1 / 24)",
+              "1",
+              "2",
+              "4",
+              "24"
+            ]
+          },
+          "help": "J3 pulses per beat. Auto tells 1 from 24."
+        },
+        {
+          "id": "age.hiss",
+          "name": "Hiss",
+          "off": 21,
+          "page": 2,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Tape and vinyl hiss: off to double. Noon is the original. Crackle stays."
+        },
+        {
+          "id": "space.reverb_type",
+          "name": "Reverb type",
+          "off": 25,
+          "page": 2,
+          "pot": 1,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Plate",
+              "Shimmer",
+              "Room"
+            ]
+          },
+          "help": "Plate; Shimmer (plate with a soft octave above as it rings); Room (shorter, denser)."
+        },
+        {
+          "id": "space.pre_delay",
+          "name": "Reverb pre-delay",
+          "off": 26,
+          "page": 2,
+          "pot": 2,
+          "type": "f32",
+          "def": 0.12,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "0 to 100 ms before the reverb starts. Default 12 ms."
+        },
+        {
+          "id": "space.reverb_tone",
+          "name": "Reverb tone",
+          "off": 30,
+          "page": 2,
+          "pot": 3,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "norm"
+          },
+          "help": "Dark to bright. Noon is the original."
+        },
+        {
+          "id": "rec.point",
+          "name": "Record",
+          "off": 34,
+          "page": 2,
+          "pot": 4,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Post FX",
+              "Pre FX"
+            ]
+          },
+          "help": "Post FX records what you hear; Pre FX records the input, for re-amping later."
+        },
+        {
+          "id": "bypass.tails",
+          "name": "Bypass tails",
+          "off": 35,
+          "page": 2,
+          "pot": 5,
+          "type": "enum",
+          "zones": 2,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Ring out",
+              "Cut"
+            ]
+          },
+          "help": "Bypass all: let reverb and delay tails ring out, or cut straight to dry."
+        },
+        {
+          "id": "cv.time.amount",
+          "name": "J4 > Time",
+          "off": 36,
+          "page": 3,
+          "pot": 0,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        },
+        {
+          "id": "cv.time.mix",
+          "name": "J4 > Mix",
+          "off": 40,
+          "page": 3,
+          "pot": 1,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        },
+        {
+          "id": "cv.drive.amount",
+          "name": "J5 > Drive",
+          "off": 44,
+          "page": 3,
+          "pot": 2,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        },
+        {
+          "id": "cv.drive.tone",
+          "name": "J5 > Tone",
+          "off": 48,
+          "page": 3,
+          "pot": 3,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        },
+        {
+          "id": "cv.space.amount",
+          "name": "J6 > Space",
+          "off": 52,
+          "page": 3,
+          "pot": 4,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        },
+        {
+          "id": "cv.space.feedback",
+          "name": "J6 > Feedback",
+          "off": 56,
+          "page": 3,
+          "pot": 5,
+          "type": "f32",
+          "def": 0.5,
+          "disp": {
+            "kind": "bipolar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "buttons",
+      "kind": "buttons",
+      "hash": 2092598329,
+      "size": 4,
+      "off": 60,
+      "fields": [
+        {
+          "id": "time.variant",
+          "name": "Row 1 effect",
+          "off": 0,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Speed",
+              "Age",
+              "Interval"
+            ]
+          }
+        },
+        {
+          "id": "drive.variant",
+          "name": "Row 2 drive",
+          "off": 1,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Saturation",
+              "Distortion",
+              "Fuzz"
+            ]
+          }
+        },
+        {
+          "id": "space.variant",
+          "name": "Row 3 effect",
+          "off": 2,
+          "type": "enum",
+          "zones": 3,
+          "def": 0,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "Reverb / delay",
+              "Chorus / tremolo",
+              "Phaser / flanger"
+            ]
+          }
+        },
+        {
+          "id": "delay.div",
+          "name": "Delay subdivision",
+          "off": 3,
+          "type": "enum",
+          "zones": 8,
+          "def": 2,
+          "disp": {
+            "kind": "enum",
+            "labels": [
+              "1/2",
+              "dotted 1/4",
+              "1/4",
+              "dotted 1/8",
+              "1/4 triplet",
+              "1/8",
+              "1/8 triplet",
+              "1/16"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "kind": "name",
+      "hash": 1312902493,
+      "size": 24,
+      "off": 64
+    }
+  ],
+  "storage": {
+    "sd": true,
+    "fsv": 1,
+    "help": "The SD card holds files the firmware reads and writes. Browse and manage them from the web programmer's file panel. Avoid removing the card while the module is writing; everything else is safe at any time."
+  },
+  "diagnostics": {
+    "version": 1,
+    "logs": true,
+    "values": true
+  },
+  "manual": {
+    "presets": {
+      "help": "Preset slots store the complete state of the module — every page, every setting marked as preset material, and everything else the firmware manages. Slot 0 is the boot slot: it loads automatically at power-up. Presets are saved and named from the web programmer, or from the panel using the module's preset gestures. Slots written by a different firmware version are flagged in the programmer and can be migrated with **Back up all**."
+    }
+  }
+}
