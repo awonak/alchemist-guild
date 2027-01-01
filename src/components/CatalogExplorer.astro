@@ -1,0 +1,238 @@
+---
+import type { CatalogData } from '../lib/catalog';
+import { withBase } from '../lib/catalog';
+import AuthorAvatar from './AuthorAvatar.astro';
+import FirmwareCard from './FirmwareCard.astro';
+
+interface Props {
+  catalog: CatalogData;
+}
+
+const { catalog } = Astro.props;
+const firmwareById = new Map(catalog.firmwares.map((fw) => [fw.id, fw]));
+---
+
+<guild-catalog-explorer class="block space-y-6">
+  <!-- Filter & Grouping Bar -->
+  <div
+    class="flex flex-col gap-3 border-y py-4 lg:flex-row lg:items-center lg:justify-between"
+    style="border-color: var(--border-subtle);"
+  >
+    <div class="flex flex-1 flex-wrap items-center gap-2.5">
+      <!-- Search Box -->
+      <div class="relative min-w-[230px] flex-1 sm:max-w-xs">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+          style="color: var(--text-muted);"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          id="catalog-search-input"
+          placeholder="Search firmwares, authors, or topics…"
+          aria-label="Search firmwares, authors, or topics"
+          class="w-full rounded-lg py-2 pr-3 pl-9 text-sm focus:outline-none"
+          style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+        />
+      </div>
+
+      <!-- Topic Filter Pills -->
+      {
+        catalog.topics.length > 0 && (
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by topic">
+            <button
+              type="button"
+              id="topic-pill-all"
+              data-topic-pill="all"
+              aria-pressed="true"
+              class="rounded-full border px-3 py-1 font-mono text-xs font-medium transition-colors cursor-pointer"
+              style="background-color: var(--accent-gold-fill); color: #120e05; border-color: transparent;"
+            >
+              All
+            </button>
+            {catalog.topics.map((topic) => (
+              <button
+                type="button"
+                id={`topic-pill-${topic}`}
+                data-topic-pill={topic}
+                aria-pressed="false"
+                class="rounded-full border px-3 py-1 font-mono text-xs font-medium transition-colors cursor-pointer"
+                style="background-color: var(--bg-surface); color: var(--text-secondary); border-color: var(--border-subtle);"
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+        )
+      }
+    </div>
+
+    <!-- Author Filter + Grouping Toggle -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+      {
+        catalog.authors.length > 1 && (
+          <select
+            id="catalog-author-filter"
+            aria-label="Filter by GitHub user"
+            class="rounded-lg px-2.5 py-1.5 font-mono text-xs focus:outline-none"
+            style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
+          >
+            <option value="all">All Authors ({catalog.authors.length})</option>
+            {catalog.authors.map((a) => (
+              <option value={a.user.toLowerCase()}>@{a.displayLogin}</option>
+            ))}
+          </select>
+        )
+      }
+
+      <div
+        role="group"
+        aria-label="Catalog grouping mode"
+        class="inline-flex rounded-lg p-0.5"
+        style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);"
+      >
+        <button
+          type="button"
+          id="view-toggle-all"
+          data-view-btn="all"
+          aria-pressed="true"
+          class="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+          style="background-color: var(--bg-elevated); color: var(--text-primary); border-color: var(--accent-gold);"
+        >
+          All Firmwares
+        </button>
+        <button
+          type="button"
+          id="view-toggle-by-user"
+          data-view-btn="by-user"
+          aria-pressed="false"
+          class="rounded-md border border-transparent px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+          style="color: var(--text-secondary);"
+        >
+          By GitHub User
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {
+    catalog.firmwares.length === 0 ? (
+      <div class="guild-card p-10 text-center">
+        <h2 class="text-base font-semibold" style="color: var(--text-primary);">
+          No community firmwares loaded yet
+        </h2>
+        <p class="mx-auto mt-2 max-w-md text-sm" style="color: var(--text-secondary);">
+          Run <code class="inline-code">npm run fetch-catalog</code> after adding a pinned firmware
+          submodule under <code class="inline-code">firmwares/&lt;user&gt;/&lt;repo&gt;</code>, or open a
+          pull request to submit the first project.
+        </p>
+        <div class="mt-5">
+          <a href={withBase('contribute')} class="btn-gold">
+            + Contribute a Firmware
+          </a>
+        </div>
+      </div>
+    ) : (
+      <>
+        <!-- View 1: All Firmwares Grid -->
+        <div
+          data-view-container="all"
+          class="grid grid-cols-1 gap-5 lg:grid-cols-2"
+        >
+          {catalog.firmwares.map((fw) => (
+            <FirmwareCard firmware={fw} />
+          ))}
+        </div>
+
+        <!-- View 2: Grouped by GitHub User -->
+        <div
+          data-view-container="by-user"
+          hidden
+          class="space-y-8"
+        >
+          {catalog.authors.map((author) => {
+            const authorFirmwares = author.firmwareIds
+              .map((id) => firmwareById.get(id))
+              .filter((f): f is NonNullable<typeof f> => Boolean(f));
+
+            return (
+              <section data-author-group={author.user.toLowerCase()} class="space-y-3.5">
+                <div class="flex items-center justify-between gap-3">
+                  <a
+                    href={withBase(author.user)}
+                    class="group inline-flex items-center gap-3"
+                  >
+                    <AuthorAvatar
+                      login={author.displayLogin}
+                      avatarUrl={author.avatarUrl}
+                      size="sm"
+                    />
+                    <div>
+                      <h2
+                        class="font-mono text-sm font-semibold group-hover:underline"
+                        style="color: var(--text-primary);"
+                      >
+                        @{author.displayLogin}
+                      </h2>
+                      <p class="text-xs" style="color: var(--text-muted);">
+                        {authorFirmwares.length}{' '}
+                        {authorFirmwares.length === 1 ? 'firmware' : 'firmwares'}
+                      </p>
+                    </div>
+                  </a>
+
+                  <a
+                    href={withBase(author.user)}
+                    class="font-mono text-xs hover:underline"
+                    style="color: var(--accent-gold);"
+                  >
+                    Author profile →
+                  </a>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  {authorFirmwares.map((fw) => (
+                    <FirmwareCard firmware={fw} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        <!-- Filtered Empty State -->
+        <div
+          data-empty-filtered
+          hidden
+          class="guild-card p-8 text-center"
+        >
+          <p class="text-sm font-medium" style="color: var(--text-primary);">
+            No firmwares match your current search or topic filter.
+          </p>
+          <button
+            type="button"
+            data-reset-filters
+            class="btn-ghost mt-3 text-xs"
+          >
+            Reset filters
+          </button>
+        </div>
+      </>
+    )
+  }
+</guild-catalog-explorer>
+
+<script>
+  import './CatalogExplorer';
+</script>

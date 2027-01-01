@@ -1,0 +1,75 @@
+---
+import AuthorAvatar from '../../components/AuthorAvatar.astro';
+import FirmwareCard from '../../components/FirmwareCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { CatalogAuthorSummary, CatalogFirmware } from '../../lib/catalog';
+import { loadCatalog, withBase } from '../../lib/catalog';
+
+export function getStaticPaths() {
+  const catalog = loadCatalog();
+  const fwById = new Map(catalog.firmwares.map((f) => [f.id, f]));
+
+  return catalog.authors.map((author) => ({
+    params: { user: author.user },
+    props: {
+      author,
+      firmwares: author.firmwareIds
+        .map((id) => fwById.get(id))
+        .filter((f): f is CatalogFirmware => Boolean(f)),
+    },
+  }));
+}
+
+interface Props {
+  author: CatalogAuthorSummary;
+  firmwares: CatalogFirmware[];
+}
+
+const { author, firmwares } = Astro.props;
+---
+
+<BaseLayout
+  title={`@${author.displayLogin} — Alchemist Guild`}
+  description={`Alchemy Lab community firmwares contributed by @${author.displayLogin} on Alchemist Guild.`}
+  breadcrumbs={[
+    { label: 'Catalog', href: withBase('') },
+    { label: `@${author.displayLogin}` },
+  ]}
+  canonicalPath={author.user}
+>
+  <section class="guild-card mb-8 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+    <div class="flex items-center gap-4">
+      <AuthorAvatar
+        login={author.displayLogin}
+        avatarUrl={author.avatarUrl}
+        size="lg"
+      />
+      <div>
+        <h1 class="font-mono text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
+          @{author.displayLogin}
+        </h1>
+        <p class="mt-1 text-sm" style="color: var(--text-secondary);">
+          {firmwares.length} {firmwares.length === 1 ? 'Alchemy Lab firmware' : 'Alchemy Lab firmwares'} in Alchemist Guild
+        </p>
+      </div>
+    </div>
+
+    <a
+      href={author.profileUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      id="author-github-profile-link"
+      class="btn-ghost text-xs"
+    >
+      <span>GitHub Profile ↗</span>
+    </a>
+  </section>
+
+  <section aria-label={`Firmwares by @${author.displayLogin}`}>
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {firmwares.map((fw) => (
+        <FirmwareCard firmware={fw} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

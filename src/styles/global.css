@@ -1,5 +1,385 @@
 @import "tailwindcss";
 
 :root {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Light theme raw tokens (warm parchment & technical slate) */
+  --bg-canvas-light: #f5f3ee;
+  --bg-surface-light: #ffffff;
+  --bg-elevated-light: #faf8f3;
+  --bg-inset-light: #ece8df;
+  --border-subtle-light: #dcd6c8;
+  --border-strong-light: #c2baa8;
+  --text-primary-light: #14171d;
+  --text-secondary-light: #454d5b;
+  --text-muted-light: #687080;
+  --accent-gold-light: #96650d;
+  --accent-gold-fill-light: #d9a441;
+  --accent-gold-hover-light: #caa048;
+  --accent-gold-soft-light: rgba(150, 101, 13, 0.11);
+  --accent-teal-light: #0d7c71;
+  --accent-teal-soft-light: rgba(13, 124, 113, 0.11);
+  --scroll-track-light: #eae6dc;
+  --scroll-thumb-light: #8a8375;
+
+  /* Dark theme raw tokens (deep obsidian & brushed charcoal) */
+  --bg-canvas-dark: #0b0d10;
+  --bg-surface-dark: #13171d;
+  --bg-elevated-dark: #171c24;
+  --bg-inset-dark: #0e1116;
+  --border-subtle-dark: #242a34;
+  --border-strong-dark: #343d4b;
+  --text-primary-dark: #f2f4f8;
+  --text-secondary-dark: #a2aab8;
+  --text-muted-dark: #6f788a;
+  --accent-gold-dark: #d9a441;
+  --accent-gold-fill-dark: #d9a441;
+  --accent-gold-hover-dark: #e7b556;
+  --accent-gold-soft-dark: rgba(217, 164, 65, 0.14);
+  --accent-teal-dark: #14b8a6;
+  --accent-teal-soft-dark: rgba(20, 184, 166, 0.14);
+  --scroll-track-dark: #12161c;
+  --scroll-thumb-dark: #5c6577;
+
+  /* Pre-light-dark() fallback defaults (light first, media query switches to dark) */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-elevated: var(--bg-elevated-light);
+  --bg-inset: var(--bg-inset-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent-gold: var(--accent-gold-light);
+  --accent-gold-fill: var(--accent-gold-fill-light);
+  --accent-gold-hover: var(--accent-gold-hover-light);
+  --accent-gold-soft: var(--accent-gold-soft-light);
+  --accent-teal: var(--accent-teal-light);
+  --accent-teal-soft: var(--accent-teal-soft-light);
+  --scroll-track: var(--scroll-track-light);
+  --scroll-thumb: var(--scroll-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-elevated: var(--bg-elevated-dark);
+    --bg-inset: var(--bg-inset-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent-gold: var(--accent-gold-dark);
+    --accent-gold-fill: var(--accent-gold-fill-dark);
+    --accent-gold-hover: var(--accent-gold-hover-dark);
+    --accent-gold-soft: var(--accent-gold-soft-dark);
+    --accent-teal: var(--accent-teal-dark);
+    --accent-teal-soft: var(--accent-teal-soft-dark);
+    --scroll-track: var(--scroll-track-dark);
+    --scroll-thumb: var(--scroll-thumb-dark);
+  }
+
+  /* Native CSS color-scheme + meta reflection per Modern Web Guidance */
   color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+    --bg-inset: light-dark(var(--bg-inset-light), var(--bg-inset-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent-gold: light-dark(var(--accent-gold-light), var(--accent-gold-dark));
+    --accent-gold-fill: light-dark(var(--accent-gold-fill-light), var(--accent-gold-fill-dark));
+    --accent-gold-hover: light-dark(var(--accent-gold-hover-light), var(--accent-gold-hover-dark));
+    --accent-gold-soft: light-dark(var(--accent-gold-soft-light), var(--accent-gold-soft-dark));
+    --accent-teal: light-dark(var(--accent-teal-light), var(--accent-teal-dark));
+    --accent-teal-soft: light-dark(var(--accent-teal-soft-light), var(--accent-teal-soft-dark));
+    --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+    --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+  }
+
+  accent-color: var(--accent-gold);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+/* Theme toggle icon visibility driven purely by CSS color-scheme state */
+.theme-icon-sun {
+  display: none;
+}
+.theme-icon-moon {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-sun {
+    display: inline-flex;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-moon {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-sun {
+  display: inline-flex;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-moon {
+  display: none;
+}
+
+/* Surface cards & controls */
+.guild-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+.guild-card-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  background-color: var(--accent-gold-fill);
+  color: #120e05;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  transition: background-color 140ms ease, transform 120ms ease;
+  cursor: pointer;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background-color: var(--accent-gold-hover);
+}
+
+.btn-gold:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 140ms ease, background-color 140ms ease;
+  cursor: pointer;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-inset);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Physical Alchemy Lab faceplate container stays dark anodized hardware in both page themes */
+.alchemy-hardware-well {
+  color-scheme: dark;
+  background: radial-gradient(circle at 50% 18%, #151921 0%, #0d1015 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.65rem;
+}
+
+/* Accessible single-row scrollable tablist with Forced-Colors-safe underline */
+.guild-tablist {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.guild-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.guild-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  padding: 0.625rem 0.9rem;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.guild-tab:hover {
+  color: var(--text-primary);
+}
+
+.guild-tab[aria-selected="true"] {
+  color: var(--tab-accent, var(--accent-teal));
+}
+
+.guild-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--tab-accent, var(--accent-teal));
+}
+
+/* Responsive accessible data tables with container-query mobile stacking */
+.guild-table-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.guild-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.guild-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--bg-elevated);
+}
+
+.guild-table thead th {
+  text-align: start;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0.65rem 0.85rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.guild-table tbody th,
+.guild-table tbody td {
+  padding: 0.75rem 0.85rem;
+  vertical-align: top;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.guild-table tbody tr:last-child th,
+.guild-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.guild-table tbody th {
+  text-align: start;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+}
+
+.guild-table tbody tr[data-highlighted="true"] th,
+.guild-table tbody tr[data-highlighted="true"] td {
+  background-color: var(--accent-teal-soft);
+}
+
+@container (width < 520px) {
+  .guild-table,
+  .guild-table thead,
+  .guild-table tbody,
+  .guild-table tr,
+  .guild-table th,
+  .guild-table td {
+    display: block;
+  }
+
+  .guild-table thead {
+    display: none;
+  }
+
+  .guild-table tbody tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  .guild-table tbody th {
+    background-color: var(--bg-elevated);
+    padding: 0.55rem 0.75rem;
+  }
+
+  .guild-table tbody td {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .guild-table tbody td[data-col-label]::before {
+    content: attr(data-col-label) ": ";
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-inline-end: 0.35rem;
+  }
 }

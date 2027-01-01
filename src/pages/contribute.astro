@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/catalog';
+---
+
+<BaseLayout
+  title="Contribute a Firmware — Alchemist Guild"
+  description="Submit your open-source Hermetic Modular Alchemy Lab firmware to Alchemist Guild via a pinned Git submodule pull request."
+  activeNav="contribute"
+  breadcrumbs={[
+    { label: 'Catalog', href: withBase('') },
+    { label: 'Contribute' },
+  ]}
+  canonicalPath="contribute"
+>
+  <div class="mx-auto max-w-3xl space-y-8">
+    <header class="space-y-3">
+      <h1 class="text-3xl font-bold tracking-tight" style="color: var(--text-primary);">
+        Contribute a Firmware
+      </h1>
+      <p class="text-base leading-relaxed" style="color: var(--text-secondary);">
+        Alchemist Guild indexes open-source community firmwares for{' '}
+        <strong>Hermetic Modular's Alchemy Lab V2</strong> using pinned Git submodules and your
+        firmware's native <strong>Alchemy SDK HostLink <code class="inline-code">*.descriptor.json</code></strong>{' '}
+        — with zero proprietary manifest files to maintain.
+      </p>
+    </header>
+
+    <section class="guild-card space-y-4 p-6">
+      <h2 class="text-lg font-semibold" style="color: var(--text-primary);">
+        1. Compliance Requirements
+      </h2>
+      <p class="text-sm" style="color: var(--text-secondary);">
+        Every pull request is automatically verified by our GitHub Actions validator against six checks:
+      </p>
+      <ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed" style="color: var(--text-secondary);">
+        <li>
+          <strong style="color: var(--text-primary);">Submodule Path &amp; HTTPS URL:</strong> Added at{' '}
+          <code class="inline-code">firmwares/&lt;github-user&gt;/&lt;repo&gt;</code> pointing to{' '}
+          <code class="inline-code">https://github.com/&lt;github-user&gt;/&lt;repo&gt;.git</code>.
+        </li>
+        <li>
+          <strong style="color: var(--text-primary);">Pinned Published Release Tag:</strong> Submodule
+          commit SHA matches an exact published (non-draft, non-prerelease) GitHub Release tag.
+        </li>
+        <li>
+          <strong style="color: var(--text-primary);">Automated Release Workflow:</strong> Repository
+          contains an automated GitHub Actions release workflow under{' '}
+          <code class="inline-code">.github/workflows/</code> (such as <code class="inline-code">release-please</code>).
+        </li>
+        <li>
+          <strong style="color: var(--text-primary);">Open-Source License:</strong> Repository declares
+          an OSI-recognized open-source <code class="inline-code">LICENSE</code>.
+        </li>
+        <li>
+          <strong style="color: var(--text-primary);">Verified Firmware <code class="inline-code">.bin</code>:</strong>{' '}
+          Release attaches a valid Alchemy Lab bootloader binary (<code class="inline-code">APP_TYPE=BOOT_SRAM</code>{' '}
+          or <code class="inline-code">BOOT_QSPI</code>) targeting QSPI <code class="inline-code">0x90040000</code>.
+        </li>
+        <li>
+          <strong style="color: var(--text-primary);">HostLink <code class="inline-code">*.descriptor.json</code> (<code class="inline-code">dv: 1</code>):</strong>{' '}
+          Attached to the GitHub Release (recommended) or committed at the repository root.
+        </li>
+      </ul>
+    </section>
+
+    <section class="guild-card space-y-4 p-6">
+      <h2 class="text-lg font-semibold" style="color: var(--text-primary);">
+        2. Exporting Your HostLink <code class="inline-code">*.descriptor.json</code>
+      </h2>
+      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
+        You can either build your descriptor offline in your release CI using{' '}
+        <code class="inline-code">alchemy-sdk/stubs</code> +{' '}
+        <code class="inline-code">alchemy::hostlink::RenderDescriptor()</code>, or dump it directly
+        from an Alchemy Lab running your firmware over USB-C:
+      </p>
+      <pre
+        class="overflow-x-auto rounded-lg p-3.5 font-mono text-xs"
+        style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+      ><code>node lib/alchemy-sdk/tools/hostlink-cli/hostlink.mjs descriptor | jq . &gt; &lt;repo&gt;.descriptor.json</code></pre>
+    </section>
+
+    <section class="guild-card space-y-4 p-6">
+      <h2 class="text-lg font-semibold" style="color: var(--text-primary);">
+        3. Open a Pull Request
+      </h2>
+      <pre
+        class="overflow-x-auto rounded-lg p-3.5 font-mono text-xs leading-relaxed"
+        style="background-color: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+      ><code>git checkout -b add/&lt;your-user&gt;-&lt;your-repo&gt;
+git submodule add https://github.com/&lt;your-user&gt;/&lt;your-repo&gt;.git firmwares/&lt;your-user&gt;/&lt;your-repo&gt;
+git -C firmwares/&lt;your-user&gt;/&lt;your-repo&gt; checkout v0.1.0
+git add .gitmodules firmwares/&lt;your-user&gt;/&lt;your-repo&gt;
+
+# Run the compliance validator locally
+npm run validate-pr -- --target &lt;your-user&gt;/&lt;your-repo&gt;
+
+git commit -m "feat(firmware): add &lt;your-user&gt;/&lt;your-repo&gt; v0.1.0"
+git push -u origin add/&lt;your-user&gt;-&lt;your-repo&gt;</code></pre>
+      <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+        Once admitted, Alchemist Guild's daily update workflow automatically opens bump pull
+        requests whenever you publish a newer GitHub Release tag.
+      </p>
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <a
+          href="https://github.com/awonak/alchemist-guild/blob/main/docs/CONTRIBUTING.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-gold text-xs"
+        >
+          Full Contributor Guide &amp; Release-Please Template ↗
+        </a>
+        <a
+          href="https://github.com/awonak/alchemist-guild/pulls"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-ghost text-xs"
+        >
+          Open a Pull Request ↗
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
