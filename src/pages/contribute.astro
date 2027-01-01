@@ -92,7 +92,8 @@ git submodule add https://github.com/&lt;your-user&gt;/&lt;your-repo&gt;.git fir
 git -C firmwares/&lt;your-user&gt;/&lt;your-repo&gt; checkout v0.1.0
 git add .gitmodules firmwares/&lt;your-user&gt;/&lt;your-repo&gt;
 
-# Run the compliance validator locally
+# Install dependencies and run the compliance validator locally
+npm install
 npm run validate-pr -- --target &lt;your-user&gt;/&lt;your-repo&gt;
 
 git commit -m "feat(firmware): add &lt;your-user&gt;/&lt;your-repo&gt; v0.1.0"

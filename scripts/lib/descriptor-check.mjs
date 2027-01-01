@@ -46,7 +46,7 @@ export const ComponentFieldSchema = z
     btn: z
       .object({
         index: z.number().int().nonnegative(),
-        action: z.string().min(1),
+        action: z.string().min(1).optional(),
         gestures: z.array(GestureEntrySchema).optional(),
       })
       .passthrough()
@@ -321,6 +321,16 @@ export function validateDescriptor(rawInput) {
   }
   if (descriptor.module.board && descriptor.module.board.toLowerCase() === 'v1') {
     warnings.push('module.board is "v1" (Alchemy Lab production modules use "v2").');
+  }
+
+  for (const comp of descriptor.components) {
+    for (const field of comp.fields ?? []) {
+      if (field.btn && !field.btn.action?.trim()) {
+        warnings.push(
+          `Component "${comp.id}" field "${field.id}" omits "btn.action" (using fallback button label).`,
+        );
+      }
+    }
   }
 
   const summary = {

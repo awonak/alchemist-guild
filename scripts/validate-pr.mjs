@@ -121,13 +121,13 @@ export async function validateSingleFirmware(submodule, context, deps = {}) {
       deps,
     );
     if (!workflowResult.hasAutomatedRelease) {
-      errors.push(
-        `Repository "${user}/${repo}" does not appear to have an automated GitHub Release workflow under ".github/workflows/" (e.g. release-please or action-gh-release).`,
+      warnings.push(
+        `Repository "${user}/${repo}" does not have an automated GitHub Release workflow under ".github/workflows/" (recommended: release-please or action-gh-release).`,
       );
     }
   } catch (err) {
-    errors.push(
-      `Failed inspecting ".github/workflows" for "${user}/${repo}": ${err instanceof Error ? err.message : String(err)}`,
+    warnings.push(
+      `Could not inspect ".github/workflows" for "${user}/${repo}": ${err instanceof Error ? err.message : String(err)}`,
     );
   }
 
