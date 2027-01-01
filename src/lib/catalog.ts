@@ -41,14 +41,14 @@ export interface CatalogFirmware {
   categories: string[];
   homepage: string | null;
   demoVideo: string | null;
-  repoUrl: string;
-  readmeUrl: string;
-  releaseUrl: string;
+  repoUrl: string | null;
+  readmeUrl: string | null;
+  releaseUrl: string | null;
   webProgrammerUrl: string;
   author: CatalogAuthorInfo;
   capabilities: CatalogCapabilities;
   binary: CatalogBinaryInfo;
-  descriptorSource: 'release-asset' | 'submodule' | 'override';
+  descriptorSource: 'release-asset' | 'submodule' | 'override' | 'manual';
   descriptor: HostLinkDescriptor;
 }
 

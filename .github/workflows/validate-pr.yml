@@ -4,10 +4,6 @@ on:
   pull_request:
     paths:
       - 'firmwares/**'
-      - '.gitmodules'
-      - 'overrides/**'
-      - 'scripts/**'
-      - '.github/workflows/validate-pr.yml'
   workflow_dispatch:
 
 permissions:

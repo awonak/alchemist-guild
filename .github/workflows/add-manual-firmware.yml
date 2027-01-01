@@ -1,0 +1,139 @@
+name: Add Manual Firmware (Admin)
+
+on:
+  workflow_dispatch:
+    inputs:
+      user:
+        description: 'Author / GitHub username slug (required, e.g. ernestg4)'
+        required: true
+        type: string
+      repo:
+        description: 'Firmware slug / name (required, e.g. buzzes)'
+        required: true
+        type: string
+      bin_url:
+        description: 'HTTPS URL to the compiled firmware .bin file (required)'
+        required: true
+        type: string
+      descriptor_url:
+        description: 'HTTPS URL to *.descriptor.json (required; or raw JSON starting with "{")'
+        required: true
+        type: string
+      license:
+        description: 'Optional license string (e.g. MIT, AGPL-3.0, Freeware)'
+        required: false
+        default: ''
+        type: string
+      repo_url:
+        description: 'Optional source repository URL (e.g. https://github.com/user/repo)'
+        required: false
+        default: ''
+        type: string
+      tagline:
+        description: 'Optional short description (overrides descriptor tagline if set)'
+        required: false
+        default: ''
+        type: string
+      categories:
+        description: 'Optional comma-separated categories (e.g. synth, wavetable, fx)'
+        required: false
+        default: ''
+        type: string
+      homepage:
+        description: 'Optional project homepage URL'
+        required: false
+        default: ''
+        type: string
+      demo_video:
+        description: 'Optional demo video URL (YouTube, Vimeo, etc.)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  add-manual-firmware:
+    name: Validate & Open Manual Firmware PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download, verify, and stage manual firmware
+        id: stage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_USER: ${{ inputs.user }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_BIN_URL: ${{ inputs.bin_url }}
+          INPUT_DESCRIPTOR_URL: ${{ inputs.descriptor_url }}
+          INPUT_LICENSE: ${{ inputs.license }}
+          INPUT_REPO_URL: ${{ inputs.repo_url }}
+          INPUT_TAGLINE: ${{ inputs.tagline }}
+          INPUT_CATEGORIES: ${{ inputs.categories }}
+          INPUT_HOMEPAGE: ${{ inputs.homepage }}
+          INPUT_DEMO_VIDEO: ${{ inputs.demo_video }}
+        run: node scripts/add-manual-firmware.mjs
+
+      - name: Run compliance validator on staged manual entry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_AUTHOR: ${{ github.actor }}
+        run: node scripts/validate-pr.mjs --target "${{ steps.stage.outputs.id }}"
+
+      - name: Create or update Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GUILD_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          FW_ID: ${{ steps.stage.outputs.id }}
+          FW_USER: ${{ steps.stage.outputs.user }}
+          FW_REPO: ${{ steps.stage.outputs.repo }}
+          FW_TITLE: ${{ steps.stage.outputs.title }}
+          FW_TAG: ${{ steps.stage.outputs.tag }}
+          FW_BIN: ${{ steps.stage.outputs.bin_file }}
+          FW_SIZE: ${{ steps.stage.outputs.size_bytes }}
+          FW_SHA256: ${{ steps.stage.outputs.sha256 }}
+        run: |
+          BRANCH="manual/add-${FW_USER}-${FW_REPO}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "manual/${FW_USER}/${FW_REPO}"
+          git commit -m "feat(manual): add ${FW_ID} ${FW_TAG}"
+          git push -f -u origin "$BRANCH"
+
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          BODY=$(cat <<EOF
+          ## Admin Manual Firmware Entry
+
+          - **Firmware:** \`${FW_ID}\` (${FW_TITLE} \`${FW_TAG}\`)
+          - **Binary:** \`manual/${FW_USER}/${FW_REPO}/${FW_BIN}\` (${FW_SIZE} bytes, SHA-256 \`${FW_SHA256}\`)
+          - **Descriptor:** \`manual/${FW_USER}/${FW_REPO}/descriptor.json\` (verified HostLink \`dv: 1\`)
+          - **Triggered by:** @${GITHUB_ACTOR}
+
+          Merge this PR to publish \`${FW_ID}\` to Alchemist Guild on GitHub Pages.
+          EOF
+          )
+
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" \
+              --title "feat(manual): add ${FW_ID} ${FW_TAG}" \
+              --body "$BODY"
+          else
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "feat(manual): add ${FW_ID} ${FW_TAG}" \
+              --body "$BODY"
+          fi
