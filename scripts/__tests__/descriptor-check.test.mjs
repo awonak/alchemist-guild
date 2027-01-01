@@ -175,3 +175,29 @@ test('validateDescriptor sanitizes malformed pageColors without crashing', () =>
   assert.deepEqual(res.descriptor.components[0].pageColors, ['#14b8a6', '']);
   assert.match(res.warnings.join('\n'), /not a valid CSS hex color/);
 });
+
+test('validateDescriptor treats missing btn.action on component fields as a non-blocking warning', () => {
+  const res = validateDescriptor({
+    dv: 1,
+    module: { id: 'lapis', name: 'Lapis Philosophorum', fw: '1.0.0', board: 'v2' },
+    components: [
+      {
+        id: 'buttons',
+        kind: 'buttons',
+        fields: [
+          {
+            id: 'mode',
+            name: 'Mode',
+            type: 'enum',
+            btn: { index: 0 },
+            disp: { kind: 'enum', labels: ['A', 'B'] },
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(res.valid, true);
+  assert.equal(res.errors.length, 0);
+  assert.match(res.warnings.join('\n'), /omits "btn\.action"/);
+});

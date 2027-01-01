@@ -32,7 +32,7 @@ export interface HostLinkField {
   anchor?: string;
   btn?: {
     index: number;
-    action: string;
+    action?: string;
     gestures?: HostLinkGesture[];
   };
 }
@@ -587,6 +587,7 @@ export function parseFirmwareSurface(descriptor: HostLinkDescriptor): FirmwareSu
         const bIdx = normalizeBtnIndex(f.btn.index);
         if (bIdx !== null && !buttonMap.has(bIdx)) {
           const hwId = BUTTON_IDS[bIdx] ?? 'B1';
+          const actionText = f.btn.action?.trim();
           const defaultGestures: HostLinkGesture[] =
             f.btn.gestures && f.btn.gestures.length > 0
               ? f.btn.gestures
@@ -595,8 +596,12 @@ export function parseFirmwareSurface(descriptor: HostLinkDescriptor): FirmwareSu
                     gesture: 'tap',
                     label:
                       labels.length > 0
-                        ? `${f.btn.action}: ${labels.join(' / ')}`
-                        : `${f.btn.action} ${f.name}`,
+                        ? actionText
+                          ? `${actionText}: ${labels.join(' / ')}`
+                          : labels.join(' / ')
+                        : actionText
+                          ? `${actionText} ${f.name}`
+                          : f.name,
                   },
                 ];
           buttonMap.set(bIdx, {
