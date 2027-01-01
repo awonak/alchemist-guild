@@ -1,0 +1,6 @@
+[submodule "firmwares/awonak/paradox"]
+	path = firmwares/awonak/paradox
+	url = https://github.com/awonak/paradox.git
+[submodule "firmwares/pixelscript/athanor"]
+	path = firmwares/pixelscript/athanor
+	url = https://github.com/pixelscript/athanor.git
