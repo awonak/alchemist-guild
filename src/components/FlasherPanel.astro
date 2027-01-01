@@ -99,11 +99,11 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
       </div>
     </div>
 
-    <!-- Step 2: Flash QSPI 0x90040000 -->
+    <!-- Step 2: Flash Firmware -->
     <div>
       <div class="mb-1.5 flex items-baseline justify-between gap-2">
         <span class="text-xs font-semibold" style="color: var(--text-primary);">
-          Step 2: Flash QSPI <code class="inline-code">0x90040000</code>
+          Step 2: Flash Firmware
         </span>
         <span class="font-mono text-[11px]" style="color: var(--text-muted);">
           {formatBytes(firmware.binary.sizeBytes)}
@@ -145,7 +145,7 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
         </button>
       </div>
       <p class="mt-2 text-[11px]" style="color: var(--text-muted);">
-        Writes only the firmware slot (<code class="inline-code">0x90040000</code>); QSPI preset storage (<code class="inline-code">0x90000000</code>) is preserved.
+        Writes only the firmware slot; saved presets are preserved.
       </p>
     </div>
 
