@@ -144,6 +144,9 @@ const cliCmd = `dfu-util -w -a 0 -s 0x90040000:leave -D ${firmware.binary.fileNa
           SHA-256 verified: {firmware.binary.sha256.slice(0, 12)}…
         </button>
       </div>
+      <p class="mt-2 text-[11px]" style="color: var(--text-muted);">
+        Writes only the firmware slot (<code class="inline-code">0x90040000</code>); QSPI preset storage (<code class="inline-code">0x90000000</code>) is preserved.
+      </p>
     </div>
 
     <!-- Live Progress / Status Box -->

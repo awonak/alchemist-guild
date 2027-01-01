@@ -7,6 +7,8 @@ import {
   renderInlineMarkdown,
 } from '../../src/lib/descriptor.ts';
 import {
+  ALCHEMY_SERIAL_PID,
+  ALCHEMY_SERIAL_VID,
   HOSTLINK_CMD,
   HOSTLINK_REBOOT_MODE,
   crc32,
@@ -168,15 +170,40 @@ test('HostLink COBS + CRC32 framing round-trips REBOOT bootloader packet', () =>
   assert.deepEqual(Array.from(decoded.body), [HOSTLINK_REBOOT_MODE.bootloader]);
 });
 
-test('DfuSe memory map parser and erase page planner cover QSPI 0x90040000', () => {
-  const map = parseDfuseMemoryMap('@External Flash   /0x90000000/2048*04Kg');
-  assert.ok(map);
-  assert.equal(map.name, 'External Flash');
-  assert.equal(map.segments[0].start, 0x90000000);
-  assert.equal(map.segments[0].sectorSize, 4096);
-  assert.equal(map.segments[0].erasable, true);
-  assert.equal(map.segments[0].writable, true);
+test('DfuSe memory map parser and erase page planner cover Alchemy Lab multi-region QSPI 0x90040000', () => {
+  // Exact FLASH_INT_STR from hermetic-modular/alchemy-lab-bootloader/shared/dfu.cpp
+  const alchemyMap = parseDfuseMemoryMap(
+    '@Flash /0x90000000/64*4Kg/0x90040000/60*64Kg/0x90400000/60*64Kg',
+  );
+  assert.ok(alchemyMap);
+  assert.equal(alchemyMap.name, 'Flash');
+  assert.equal(alchemyMap.segments.length, 3);
+  assert.equal(alchemyMap.segments[0].start, 0x90000000);
+  assert.equal(alchemyMap.segments[0].end, 0x90040000);
+  assert.equal(alchemyMap.segments[0].sectorSize, 4096);
+  assert.equal(alchemyMap.segments[1].start, 0x90040000);
+  assert.equal(alchemyMap.segments[1].end, 0x90400000);
+  assert.equal(alchemyMap.segments[1].sectorSize, 65536);
+  assert.equal(alchemyMap.segments[2].start, 0x90400000);
+  assert.equal(alchemyMap.segments[2].end, 0x907c0000);
 
-  const pages = computeErasePages(map, ALCHEMY_QSPI_FLASH_ADDRESS, 10000);
-  assert.deepEqual(pages, [0x90040000, 0x90041000, 0x90042000]);
+  // 276,312-byte Paradox binary occupies exactly 5 × 64 KiB sectors starting at 0x90040000
+  // and never touches the 0x90000000–0x9003FFFF preset storage region.
+  const alchemyPages = computeErasePages(alchemyMap, ALCHEMY_QSPI_FLASH_ADDRESS, 276312);
+  assert.deepEqual(alchemyPages, [
+    0x90040000,
+    0x90050000,
+    0x90060000,
+    0x90070000,
+    0x90080000,
+  ]);
+  assert.ok(alchemyPages.every((addr) => addr >= ALCHEMY_QSPI_FLASH_ADDRESS));
+
+  // Fallback when interfaceName is unavailable also uses 64 KiB sectors
+  const fallbackPages = computeErasePages(null, ALCHEMY_QSPI_FLASH_ADDRESS, 276312);
+  assert.deepEqual(fallbackPages, alchemyPages);
+
+  // HostLink WebSerial filter matches STMicroelectronics / libDaisy USB CDC (0483:5740)
+  assert.equal(ALCHEMY_SERIAL_VID, 0x0483);
+  assert.equal(ALCHEMY_SERIAL_PID, 0x5740);
 });
